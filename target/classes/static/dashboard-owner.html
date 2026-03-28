@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PetCare — My Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:,">
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🐾 PetCare</h1>
+    <div class="nav-right">
+        <span class="nav-user" id="nav-email"></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="stat-pets">0</div>
+            <div class="stat-label">My Pets</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-appointments">0</div>
+            <div class="stat-label">Appointments</div>
+        </div>
+    </div>
+
+    <!-- MY PETS -->
+    <div class="card">
+        <h2>My Pets</h2>
+        <div id="alert-pet" class="alert"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+            <div class="form-group">
+                <label>Pet Name</label>
+                <input type="text" id="pet-name" placeholder="Bruno">
+            </div>
+            <div class="form-group">
+                <label>Species</label>
+                <input type="text" id="pet-species" placeholder="Dog, Cat, Bird...">
+            </div>
+            <div class="form-group">
+                <label>Breed</label>
+                <input type="text" id="pet-breed" placeholder="Labrador">
+            </div>
+            <div class="form-group">
+                <label>Age (years)</label>
+                <input type="number" id="pet-age" placeholder="3">
+            </div>
+            <div class="form-group">
+                <label>Weight (kg)</label>
+                <input type="number" id="pet-weight" placeholder="28.5">
+            </div>
+        </div>
+        <button class="btn btn-primary" onclick="addPet()">Add Pet</button>
+        <div style="margin-top:24px">
+            <table>
+                <thead>
+                <tr>
+                    <th>#</th><th>Name</th><th>Species</th>
+                    <th>Breed</th><th>Age</th><th>Weight</th>
+                </tr>
+                </thead>
+                <tbody id="pets-body">
+                <tr><td colspan="6" style="text-align:center;color:#888">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- BOOK APPOINTMENT -->
+    <div class="card">
+        <h2>Book Appointment</h2>
+        <div id="alert-apt" class="alert"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="form-group">
+                <label>Select Pet</label>
+                <select id="apt-pet"><option value="">Choose your pet</option></select>
+            </div>
+            <div class="form-group">
+                <label>Select Vet</label>
+                <select id="apt-vet"><option value="">Choose a vet</option></select>
+            </div>
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="apt-date">
+            </div>
+            <div class="form-group">
+                <label>Time</label>
+                <input type="time" id="apt-time">
+            </div>
+            <div class="form-group">
+                <label>Reason</label>
+                <input type="text" id="apt-reason" placeholder="Regular checkup...">
+            </div>
+            <div class="form-group">
+                <label>Priority</label>
+                <select id="apt-priority">
+                    <option value="3">Normal (Priority 3)</option>
+                    <option value="2">Urgent (Priority 2)</option>
+                    <option value="1">Emergency (Priority 1)</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn btn-success" onclick="bookAppointment()">Book Appointment</button>
+    </div>
+
+    <!-- MY APPOINTMENTS -->
+    <div class="card">
+        <h2>My Appointments</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>#</th><th>Pet</th><th>Vet</th><th>Date</th>
+                <th>Time</th><th>Reason</th><th>Priority</th><th>Status</th>
+            </tr>
+            </thead>
+            <tbody id="appointments-body">
+            <tr><td colspan="8" style="text-align:center;color:#888">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- HEALTH RECORDS -->
+    <div class="card">
+        <h2>My Pet's Health Records</h2>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+            <select id="health-pet-select" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px">
+                <option value="">Select a pet</option>
+            </select>
+            <button class="btn btn-primary" onclick="loadHealthRecords()">View Records</button>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>#</th><th>Visit Date</th><th>Vet</th><th>Diagnosis</th>
+                <th>Treatment</th><th>Medicines</th><th>Notes</th>
+            </tr>
+            </thead>
+            <tbody id="health-body">
+            <tr><td colspan="7" style="text-align:center;color:#888">Select a pet to view records</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    var email = requireLogin();
+    document.getElementById('nav-email').textContent = email;
+
+    window.onload = function() {
+        loadPets();
+        loadVets();
+        loadAppointments();
+    };
+
+    function loadPets() {
+        apiCall('/api/pets/my?email=' + email)
+            .then(function(pets) {
+                var body   = document.getElementById('pets-body');
+                var select = document.getElementById('apt-pet');
+                var healthSelect = document.getElementById('health-pet-select');
+
+                if (!pets || pets.length === 0) {
+                    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#888">No pets added yet</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = pets.map(function(p, i) {
+                    return '<tr>' +
+                        '<td>' + (i+1) + '</td>' +
+                        '<td>' + p.name + '</td>' +
+                        '<td>' + (p.species || '-') + '</td>' +
+                        '<td>' + (p.breed   || '-') + '</td>' +
+                        '<td>' + (p.age     || '-') + '</td>' +
+                        '<td>' + (p.weight  || '-') + ' kg</td>' +
+                    '</tr>';
+                }).join('');
+
+                select.innerHTML = '<option value="">Choose your pet</option>' +
+                    pets.map(function(p) {
+                        return '<option value="' + p.id + '">' + p.name + '</option>';
+                    }).join('');
+
+                healthSelect.innerHTML = '<option value="">Select a pet</option>' +
+                    pets.map(function(p) {
+                        return '<option value="' + p.id + '">' + p.name + '</option>';
+                    }).join('');
+
+                document.getElementById('stat-pets').textContent = pets.length;
+            });
+    }
+
+    function loadVets() {
+        apiCall('/api/admin/users')
+            .then(function(users) {
+                var vets   = users.filter(function(u) { return u.role === 'VET'; });
+                var select = document.getElementById('apt-vet');
+                select.innerHTML = '<option value="">Choose a vet</option>' +
+                    vets.map(function(v) {
+                        return '<option value="' + v.id + '">Dr. ' + v.name + '</option>';
+                    }).join('');
+            });
+    }
+
+    function addPet() {
+        var name    = document.getElementById('pet-name').value.trim();
+        var species = document.getElementById('pet-species').value.trim();
+        var breed   = document.getElementById('pet-breed').value.trim();
+        var age     = document.getElementById('pet-age').value;
+        var weight  = document.getElementById('pet-weight').value;
+
+        if (!name || !species) {
+            showAlert('alert-pet', 'Pet name and species are required', 'alert-error');
+            return;
+        }
+
+        apiCall('/api/pets/add?email=' + email, 'POST',
+            { name: name, species: species, breed: breed, age: age, weight: weight })
+            .then(function(result) {
+                if (result && result.indexOf('successfully') !== -1) {
+                    showAlert('alert-pet', 'Pet added successfully', 'alert-success');
+                    document.getElementById('pet-name').value    = '';
+                    document.getElementById('pet-species').value = '';
+                    document.getElementById('pet-breed').value   = '';
+                    document.getElementById('pet-age').value     = '';
+                    document.getElementById('pet-weight').value  = '';
+                    loadPets();
+                } else {
+                    showAlert('alert-pet', result || 'Failed to add pet', 'alert-error');
+                }
+            });
+    }
+
+    function bookAppointment() {
+        var petId    = document.getElementById('apt-pet').value;
+        var vetId    = document.getElementById('apt-vet').value;
+        var date     = document.getElementById('apt-date').value;
+        var time     = document.getElementById('apt-time').value;
+        var reason   = document.getElementById('apt-reason').value.trim();
+        var priority = document.getElementById('apt-priority').value;
+
+        if (!petId || !vetId || !date || !time) {
+            showAlert('alert-apt', 'Please fill all required fields', 'alert-error');
+            return;
+        }
+
+        apiCall('/api/appointments/book', 'POST', {
+            petId:           parseInt(petId),
+            vetId:           parseInt(vetId),
+            appointmentDate: date,
+            appointmentTime: time + ':00',
+            reason:          reason,
+            priority:        parseInt(priority)
+        }).then(function(result) {
+            if (result && result.indexOf('successfully') !== -1) {
+                showAlert('alert-apt', 'Appointment booked successfully', 'alert-success');
+                loadAppointments();
+            } else {
+                showAlert('alert-apt', result || 'Booking failed', 'alert-error');
+            }
+        });
+    }
+
+    function loadAppointments() {
+        apiCall('/api/appointments/my?email=' + email)
+            .then(function(apts) {
+                var body = document.getElementById('appointments-body');
+
+                if (!apts || apts.length === 0) {
+                    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#888">No appointments yet</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = apts.map(function(a, i) {
+                    return '<tr>' +
+                        '<td>' + (i+1) + '</td>' +
+                        '<td>' + a.pet.name + '</td>' +
+                        '<td>' + a.vet.name + '</td>' +
+                        '<td>' + a.appointmentDate + '</td>' +
+                        '<td>' + a.appointmentTime + '</td>' +
+                        '<td>' + (a.reason || '-') + '</td>' +
+                        '<td class="priority-' + a.priority + '">P' + a.priority + '</td>' +
+                        '<td><span class="badge badge-' + a.status.toLowerCase() + '">' + a.status + '</span></td>' +
+                    '</tr>';
+                }).join('');
+
+                document.getElementById('stat-appointments').textContent = apts.length;
+            });
+    }
+
+    function loadHealthRecords() {
+        var petId = document.getElementById('health-pet-select').value;
+
+        if (!petId) {
+            alert('Please select a pet first');
+            return;
+        }
+
+        apiCall('/api/health-records/pet/' + petId)
+            .then(function(records) {
+                var body = document.getElementById('health-body');
+
+                if (!records || records.length === 0) {
+                    body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888">No health records found for this pet</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = records.map(function(r, i) {
+                    return '<tr>' +
+                        '<td>' + (i+1) + '</td>' +
+                        '<td>' + r.visitDate + '</td>' +
+                        '<td>' + r.vet.name + '</td>' +
+                        '<td>' + (r.diagnosis || '-') + '</td>' +
+                        '<td>' + (r.treatment || '-') + '</td>' +
+                        '<td>' + (r.medicines || '-') + '</td>' +
+                        '<td>' + (r.notes     || '-') + '</td>' +
+                    '</tr>';
+                }).join('');
+            });
+    }
+</script>
+
+</body>
+</html>

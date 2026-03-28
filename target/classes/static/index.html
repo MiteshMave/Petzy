@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PetCare — Your Pet's Health Partner</title>
+    <link rel="stylesheet" href="css/landing.css">
+    <link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="land-nav">
+    <div class="land-nav-inner">
+        <div class="logo">🐾 Petzy</div>
+        <ul class="nav-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#services">Services</a></li>
+            <li><a href="#pets">Pets</a></li>
+            <li><a href="#about">About</a></li>
+        </ul>
+        <div class="nav-auth">
+            <a href="login.html" class="btn-nav-login">Sign In</a>
+            <a href="register.html" class="btn-nav-register">Sign Up</a>
+        </div>
+    </div>
+</nav>
+
+<!-- HERO SECTION -->
+<section class="hero" id="home">
+    <div class="hero-left">
+        <h1>Loving care, trusted services, and everything your pet needs — all in one place.</h1>
+        <p>Book vet appointments, track health records, and manage your pet's wellbeing easily.</p>
+        <div class="hero-search">
+            <span>Hey Friend, who is your pet?</span>
+            <a href="register.html" class="btn-hero">Get Started</a>
+        </div>
+    </div>
+    <div class="hero-right">
+        <div class="hero-img-grid">
+            <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=300&h=200&fit=crop" alt="Dog">
+            <div class="hero-tag">
+                <p>Services for our customers</p>
+                <img src="https://images.unsplash.com/photo-1559190394-df5a28aab5c5?w=300&h=160&fit=crop" alt="Vet">
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- PET CATEGORIES -->
+<section class="pets-section" id="pets">
+    <h2>Your Pet's Happiness Starts Here.<br>Book grooming, vet care, and pet services with ease. Register now.</h2>
+    <div class="pet-categories">
+        <div class="pet-cat">
+            <div class="pet-circle">
+                <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=120&h=120&fit=crop" alt="Dog">
+            </div>
+            <span>Dog</span>
+        </div>
+        <div class="pet-cat">
+            <div class="pet-circle">
+                <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=120&h=120&fit=crop" alt="Cat">
+            </div>
+            <span>Cat</span>
+        </div>
+        <div class="pet-cat">
+            <div class="pet-circle">
+                <img src="https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=120&h=120&fit=crop" alt="Birds">
+            </div>
+            <span>Birds</span>
+        </div>
+        <div class="pet-cat">
+            <div class="pet-circle">
+                <img src="https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=120&h=120&fit=crop" alt="Rabbit">
+            </div>
+            <span>Rabbit</span>
+        </div>
+        <div class="pet-cat">
+            <div class="pet-circle plus-circle">
+                <span>+</span>
+            </div>
+            <span>Others</span>
+        </div>
+    </div>
+</section>
+
+<!-- SERVICES SECTION -->
+<section class="services-section" id="services">
+    <h2>What We Offer</h2>
+    <div class="services-grid">
+        <div class="service-card">
+            <div class="service-icon">📅</div>
+            <h3>Appointment Booking</h3>
+            <p>Book vet appointments instantly with priority scheduling for emergencies.</p>
+        </div>
+        <div class="service-card">
+            <div class="service-icon">📋</div>
+            <h3>Health Records</h3>
+            <p>Track your pet's full medical history — diagnosis, treatment, medicines.</p>
+        </div>
+        <div class="service-card">
+            <div class="service-icon">👨‍⚕️</div>
+            <h3>Expert Vets</h3>
+            <p>Connect with verified veterinarians for the best care for your pet.</p>
+        </div>
+        <div class="service-card">
+            <div class="service-icon">🔔</div>
+            <h3>Priority Care</h3>
+            <p>Emergency cases handled first with our intelligent scheduling system.</p>
+        </div>
+    </div>
+</section>
+
+<!-- ABOUT SECTION -->
+<section class="about-section" id="about">
+    <div class="about-left">
+        <h2>Because They're Family</h2>
+        <p>PetCare is built for pet owners who treat their animals like family. We connect you with the best vets, keep track of every health record, and make sure your pet gets the care they deserve — on time, every time.</p>
+        <a href="register.html" class="btn btn-primary">Join PetCare Today</a>
+    </div>
+    <div class="about-right">
+        <img src="https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=400&h=300&fit=crop" alt="Pet Family">
+    </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="land-footer">
+    <div class="footer-inner">
+        <span>Contact our experts 24/7</span>
+        <span>🐾 PetCare Management System</span>
+        <a href="#home">Back to top</a>
+    </div>
+</footer>
+
+<script src="js/app.js"></script>
+<script>
+    // If already logged in, redirect to their dashboard
+    const email = localStorage.getItem('email');
+    const role  = localStorage.getItem('role');
+    if (email && role) {
+        if (role === 'PET_OWNER') window.location.href = 'dashboard-owner.html';
+        else if (role === 'VET')   window.location.href = 'dashboard-vet.html';
+        else if (role === 'ADMIN') window.location.href = 'dashboard-admin.html';
+    }
+</script>
+
+</body>
+</html>

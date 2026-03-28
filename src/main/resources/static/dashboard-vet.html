@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PetCare — Vet Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🐾 PetCare — Vet Panel</h1>
+    <div class="nav-right">
+        <span class="nav-user" id="nav-email"></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container">
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="stat-total">0</div>
+            <div class="stat-label">Total Appointments</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-pending">0</div>
+            <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-confirmed">0</div>
+            <div class="stat-label">Confirmed</div>
+        </div>
+    </div>
+
+    <!-- MY APPOINTMENTS -->
+    <div class="card">
+        <h2>My Appointments</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Pet</th>
+                <th>Owner</th>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Reason</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Action</th>
+            </tr>
+            </thead>
+            <tbody id="appointments-body">
+            <tr><td colspan="9" style="text-align:center;color:#888">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ADD HEALTH RECORD -->
+    <div class="card">
+        <h2>Add Health Record</h2>
+        <div id="alert-record" class="alert"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="form-group">
+                <label>Pet ID</label>
+                <input type="number" id="rec-petid" placeholder="Enter pet ID">
+            </div>
+            <div class="form-group">
+                <label>Visit Date</label>
+                <input type="date" id="rec-date">
+            </div>
+            <div class="form-group">
+                <label>Diagnosis</label>
+                <input type="text" id="rec-diagnosis" placeholder="e.g. Mild fever">
+            </div>
+            <div class="form-group">
+                <label>Treatment</label>
+                <input type="text" id="rec-treatment" placeholder="e.g. IV fluids">
+            </div>
+            <div class="form-group">
+                <label>Medicines</label>
+                <input type="text" id="rec-medicines" placeholder="e.g. Paracetamol 250mg">
+            </div>
+            <div class="form-group">
+                <label>Notes</label>
+                <input type="text" id="rec-notes" placeholder="Follow up in 3 days">
+            </div>
+        </div>
+        <button class="btn btn-success" onclick="addHealthRecord()">Save Health Record</button>
+    </div>
+
+    <!-- VIEW HEALTH RECORDS -->
+    <div class="card">
+        <h2>View Health Records by Pet</h2>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
+            <input type="number" id="search-petid" placeholder="Enter Pet ID" style="width:180px;padding:8px 12px;border:1px solid #ddd;border-radius:6px">
+            <button class="btn btn-primary" onclick="loadHealthRecords()">Search</button>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Pet</th>
+                <th>Date</th>
+                <th>Diagnosis</th>
+                <th>Treatment</th>
+                <th>Medicines</th>
+                <th>Notes</th>
+            </tr>
+            </thead>
+            <tbody id="records-body">
+            <tr><td colspan="7" style="text-align:center;color:#888">Enter a Pet ID and search</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="js/app.js"></script>
+<script>
+    const email = requireLogin();
+    document.getElementById('nav-email').textContent = email;
+
+    window.onload = () => loadAppointments();
+
+    async function loadAppointments() {
+        const apts = await apiCall('/api/appointments/vet?email=' + email);
+        const body  = document.getElementById('appointments-body');
+
+        if (!apts || apts.length === 0) {
+            body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#888">No appointments yet</td></tr>';
+            return;
+        }
+
+        const pending   = apts.filter(a => a.status === 'PENDING').length;
+        const confirmed = apts.filter(a => a.status === 'CONFIRMED').length;
+        document.getElementById('stat-total').textContent     = apts.length;
+        document.getElementById('stat-pending').textContent   = pending;
+        document.getElementById('stat-confirmed').textContent = confirmed;
+
+        body.innerHTML = apts.map((a, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${a.pet.name}</td>
+                <td>${a.pet.owner.name}</td>
+                <td>${a.appointmentDate}</td>
+                <td>${a.appointmentTime}</td>
+                <td>${a.reason || '-'}</td>
+                <td class="priority-${a.priority}">P${a.priority}</td>
+                <td><span class="badge badge-${a.status.toLowerCase()}">${a.status}</span></td>
+                <td style="display:flex;gap:6px">
+                    <button class="btn btn-success" style="padding:5px 10px;font-size:12px"
+                        onclick="updateStatus(${a.id}, 'CONFIRMED')">Confirm</button>
+                    <button class="btn btn-danger" style="padding:5px 10px;font-size:12px"
+                        onclick="updateStatus(${a.id}, 'CANCELLED')">Cancel</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function updateStatus(id, status) {
+        const result = await apiCall(
+            `/api/appointments/status/${id}?status=${status}`, 'PUT'
+        );
+        if (result) {
+            loadAppointments();
+        }
+    }
+
+    async function addHealthRecord() {
+        const petId     = document.getElementById('rec-petid').value;
+        const date      = document.getElementById('rec-date').value;
+        const diagnosis = document.getElementById('rec-diagnosis').value.trim();
+        const treatment = document.getElementById('rec-treatment').value.trim();
+        const medicines = document.getElementById('rec-medicines').value.trim();
+        const notes     = document.getElementById('rec-notes').value.trim();
+
+        if (!petId || !date || !diagnosis) {
+            showAlert('alert-record', 'Pet ID, date and diagnosis are required', 'alert-error');
+            return;
+        }
+
+        // Get vet ID from users list
+        const users  = await apiCall('/api/admin/users');
+        const vetObj = users.find(u => u.email === email);
+
+        const result = await apiCall('/api/health-records/add', 'POST', {
+            petId:     parseInt(petId),
+            vetId:     vetObj.id,
+            visitDate: date,
+            diagnosis, treatment, medicines, notes
+        });
+
+        if (result && result.includes('successfully')) {
+            showAlert('alert-record', 'Health record saved', 'alert-success');
+            ['rec-petid','rec-date','rec-diagnosis',
+             'rec-treatment','rec-medicines','rec-notes']
+                .forEach(id => document.getElementById(id).value = '');
+        } else {
+            showAlert('alert-record', result || 'Failed to save record', 'alert-error');
+        }
+    }
+
+    async function loadHealthRecords() {
+        const petId = document.getElementById('search-petid').value;
+        if (!petId) return;
+
+        const records = await apiCall('/api/health-records/pet/' + petId);
+        const body    = document.getElementById('records-body');
+
+        if (!records || records.length === 0) {
+            body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888">No records found for this pet</td></tr>';
+            return;
+        }
+
+        body.innerHTML = records.map((r, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${r.pet.name}</td>
+                <td>${r.visitDate}</td>
+                <td>${r.diagnosis  || '-'}</td>
+                <td>${r.treatment  || '-'}</td>
+                <td>${r.medicines  || '-'}</td>
+                <td>${r.notes      || '-'}</td>
+            </tr>
+        `).join('');
+    }
+</script>
+
+</body>
+</html>

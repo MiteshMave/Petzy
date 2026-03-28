@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PetCare — Admin Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="navbar">
+    <h1>🐾 PetCare — Admin Panel</h1>
+    <div class="nav-right">
+        <span class="nav-user" id="nav-email"></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- STATS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="stat-users">0</div>
+            <div class="stat-label">Total Users</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-pets">0</div>
+            <div class="stat-label">Total Pets</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-apts">0</div>
+            <div class="stat-label">Appointments</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-records">0</div>
+            <div class="stat-label">Health Records</div>
+        </div>
+    </div>
+
+    <!-- PRIORITY QUEUE — OS CONCEPT -->
+    <div class="card">
+        <h2>Appointment Scheduler Queue — Priority Scheduling (OS Concept)</h2>
+        <p style="font-size:13px;color:#888;margin-bottom:16px">
+            Appointments sorted by priority — Emergency (P1) processed first,
+            same as OS Priority Scheduling algorithm.
+        </p>
+        <table>
+            <thead>
+            <tr>
+                <th>Queue Position</th>
+                <th>Pet</th>
+                <th>Vet</th>
+                <th>Date</th>
+                <th>Reason</th>
+                <th>Priority</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody id="queue-body">
+            <tr><td colspan="7" style="text-align:center;color:#888">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ALL USERS -->
+    <div class="card">
+        <h2>All Users</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Phone</th>
+            </tr>
+            </thead>
+            <tbody id="users-body">
+            <tr><td colspan="5" style="text-align:center;color:#888">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ALL PETS -->
+    <div class="card">
+        <h2>All Pets</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Species</th>
+                <th>Breed</th>
+                <th>Owner</th>
+            </tr>
+            </thead>
+            <tbody id="pets-body">
+            <tr><td colspan="5" style="text-align:center;color:#888">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- ALL APPOINTMENTS -->
+    <div class="card">
+        <h2>All Appointments</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>#</th>
+                <th>Pet</th>
+                <th>Vet</th>
+                <th>Date</th>
+                <th>Priority</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody id="apts-body">
+            <tr><td colspan="6" style="text-align:center;color:#888">Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="js/app.js"></script>
+<script>
+    const email = requireLogin();
+    document.getElementById('nav-email').textContent = email;
+
+    window.onload = () => {
+        loadUsers();
+        loadPets();
+        loadAppointments();
+        loadQueue();
+    };
+
+    async function loadUsers() {
+        const users = await apiCall('/api/admin/users');
+        document.getElementById('stat-users').textContent = users.length;
+        document.getElementById('users-body').innerHTML = users.map(u => `
+            <tr>
+                <td>${u.id}</td>
+                <td>${u.name}</td>
+                <td>${u.email}</td>
+                <td><span class="badge" style="background:#eaf3de;color:#27500a">${u.role}</span></td>
+                <td>${u.phone || '-'}</td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadPets() {
+        const pets = await apiCall('/api/admin/pets');
+        document.getElementById('stat-pets').textContent = pets.length;
+        document.getElementById('pets-body').innerHTML = pets.map(p => `
+            <tr>
+                <td>${p.id}</td>
+                <td>${p.name}</td>
+                <td>${p.species || '-'}</td>
+                <td>${p.breed  || '-'}</td>
+                <td>${p.owner.name}</td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadAppointments() {
+        const apts = await apiCall('/api/admin/appointments');
+        document.getElementById('stat-apts').textContent = apts.length;
+        document.getElementById('apts-body').innerHTML = apts.map((a, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td>${a.pet.name}</td>
+                <td>${a.vet.name}</td>
+                <td>${a.appointmentDate}</td>
+                <td class="priority-${a.priority}">P${a.priority}</td>
+                <td><span class="badge badge-${a.status.toLowerCase()}">${a.status}</span></td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadQueue() {
+        const queue = await apiCall('/api/admin/scheduler-queue');
+        const body  = document.getElementById('queue-body');
+
+        if (!queue || queue.length === 0) {
+            body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888">Queue is empty</td></tr>';
+            return;
+        }
+
+        body.innerHTML = queue.map((a, i) => `
+            <tr>
+                <td style="font-weight:500;color:#3498db">#${i + 1}</td>
+                <td>${a.pet.name}</td>
+                <td>${a.vet.name}</td>
+                <td>${a.appointmentDate}</td>
+                <td>${a.reason || '-'}</td>
+                <td class="priority-${a.priority}">
+                    ${a.priority === 1 ? 'Emergency' : a.priority === 2 ? 'Urgent' : 'Normal'} (P${a.priority})
+                </td>
+                <td><span class="badge badge-${a.status.toLowerCase()}">${a.status}</span></td>
+            </tr>
+        `).join('');
+
+        document.getElementById('stat-records').textContent = queue.length;
+    }
+</script>
+
+</body>
+</html>
