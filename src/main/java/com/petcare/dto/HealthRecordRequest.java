@@ -6,7 +6,7 @@ import java.time.LocalDate;
 @Data
 public class HealthRecordRequest {
     private Long petId;
-    private Long vetId;
+    private String vetEmail;
     private String diagnosis;
     private String treatment;
     private String medicines;

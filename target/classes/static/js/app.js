@@ -1,4 +1,4 @@
-var API = 'http://localhost:8080';
+var API = window.location.origin;
 
 function saveSession(email, role) {
     localStorage.setItem('email', email);
@@ -65,4 +65,11 @@ function apiCall(url, method, body) {
             console.error('API call failed:', error);
             return null;
         });
+        function deleteCall(url) {
+            return fetch(API + url, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' }
+            }).then(function(r) { return r.text(); })
+              .catch(function(e) { console.error(e); });
+        }
 }

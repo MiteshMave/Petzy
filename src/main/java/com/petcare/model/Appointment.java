@@ -19,9 +19,20 @@ public class Appointment {
     @JoinColumn(name = "pet_id", nullable = false)
     private Pet pet;
 
+    // For VET appointments — links to independent vet
     @ManyToOne
-    @JoinColumn(name = "vet_id", nullable = false)
+    @JoinColumn(name = "vet_id")
     private User vet;
+
+    // For HOSPITAL appointments — links to hospital
+    @ManyToOne
+    @JoinColumn(name = "hospital_id")
+    private User hospital;
+
+    // Tells us which type of provider was booked
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ProviderType providerType;
 
     @Column(nullable = false)
     private LocalDate appointmentDate;
@@ -34,7 +45,11 @@ public class Appointment {
     @Enumerated(EnumType.STRING)
     private AppointmentStatus status = AppointmentStatus.PENDING;
 
-    private Integer priority = 1;
+    private Integer priority = 3;
+
+    // Only filled by VET after appointment — not for hospitals
+    @Column(columnDefinition = "TEXT")
+    private String prescriptionNote;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 }

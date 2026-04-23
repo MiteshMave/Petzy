@@ -18,8 +18,7 @@ public class AppointmentController {
 
     @PostMapping("/book")
     public ResponseEntity<String> book(@RequestBody AppointmentRequest request) {
-        String result = appointmentService.bookAppointment(request);
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(appointmentService.bookAppointment(request));
     }
 
     @GetMapping("/my")
@@ -35,12 +34,21 @@ public class AppointmentController {
     @PutMapping("/status/{id}")
     public ResponseEntity<String> updateStatus(
             @PathVariable Long id,
-            @RequestParam AppointmentStatus status) {
-        return ResponseEntity.ok(appointmentService.updateStatus(id, status));
+            @RequestParam AppointmentStatus status,
+            @RequestParam String email) {
+        return ResponseEntity.ok(appointmentService.updateStatus(id, status, email));
     }
 
-    @GetMapping("/queue")
-    public ResponseEntity<List<Appointment>> getQueue() {
-        return ResponseEntity.ok(appointmentService.getSchedulerQueue());
+    @PutMapping("/prescription/{id}")
+    public ResponseEntity<String> addPrescription(
+            @PathVariable Long id,
+            @RequestParam String note,
+            @RequestParam String email) {
+        return ResponseEntity.ok(appointmentService.addPrescription(id, note, email));
+    }
+
+    @GetMapping("/vet-queue")
+    public ResponseEntity<List<Appointment>> vetQueue(@RequestParam String email) {
+        return ResponseEntity.ok(appointmentService.getQueueForVet(email));
     }
 }

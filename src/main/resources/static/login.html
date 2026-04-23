@@ -9,6 +9,12 @@
 
 <div class="auth-wrapper">
     <div class="auth-card">
+        <div style="margin-bottom:16px">
+            <a href="/index.html" style="font-size:13px;color:#3498db;text-decoration:none;
+       display:inline-flex;align-items:center;gap:4px">
+                ← Back to Home
+            </a>
+        </div>
 
         <h2>PetCare</h2>
         <p>Sign in to your account</p>
@@ -50,19 +56,16 @@
                 if (result && result.indexOf('Login successful') !== -1) {
                     var role = result.split('Role: ')[1];
                     saveSession(email, role);
-
-                    if (role === 'PET_OWNER')  window.location.href = '/dashboard-owner.html';
-                    else if (role === 'VET')   window.location.href = '/dashboard-vet.html';
-                    else if (role === 'ADMIN') window.location.href = '/dashboard-admin.html';
+                    if (role === 'PET_OWNER')        window.location.href = '/dashboard-owner.html';
+                    else if (role === 'VET')         window.location.href = '/dashboard-vet.html';
+                    else if (role === 'HOSPITAL')    window.location.href = '/dashboard-hospital.html';
+                    else if (role === 'SUPER_ADMIN') window.location.href = '/dashboard-superadmin.html';
                 } else {
                     showAlert('alert', result || 'Login failed', 'alert-error');
                 }
             });
     }
-
-    document.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter') login();
-    });
+    document.addEventListener('keydown', function(e) { if (e.key === 'Enter') login(); });
 </script>
 
 </body>

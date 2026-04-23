@@ -1,59 +1,77 @@
 package com.petcare.service;
+
+import com.petcare.dto.LoginRequest;
 import com.petcare.dto.RegisterRequest;
+import com.petcare.model.PawTier;
+import com.petcare.model.Role;
 import com.petcare.model.User;
 import com.petcare.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-import com.petcare.dto.LoginRequest;
 import java.util.Optional;
 
 @Service
 public class UserService {
+
     @Autowired
     private UserRepository userRepository;
 
     public String registerUser(RegisterRequest request) {
 
-        // Check if email already exists
         if (userRepository.existsByEmail(request.getEmail())) {
             return "Email already registered";
         }
 
-        // Create new user object
         User user = new User();
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword()); // plain text for now, BCrypt on Day 4
+        user.setPassword(request.getPassword());
         user.setRole(request.getRole());
         user.setPhone(request.getPhone());
 
-        // Save to database
+        // VET specific fields
+        if (request.getRole() == Role.VET) {
+            user.setSpecialization(request.getSpecialization());
+            user.setClinicName(request.getClinicName());
+            user.setClinicAddress(request.getClinicAddress());
+        }
+
+        // HOSPITAL specific fields
+        if (request.getRole() == Role.HOSPITAL) {
+            user.setHospitalAddress(request.getHospitalAddress());
+            user.setHospitalRegNumber(request.getHospitalRegNumber());
+            user.setBoostCredits(100);
+        }
+
+        // PawPoints welcome bonus for PET_OWNER and VET
+        if (request.getRole() == Role.PET_OWNER || request.getRole() == Role.VET) {
+            user.setPawPoints(100);
+            user.setTotalLifetimePoints(100);
+            user.setPawTier(PawTier.NEW_PAW);
+        }
+
         userRepository.save(user);
-
-        return "User registered successfully";
+        return "Registered successfully";
     }
-    // login User logic
+
     public String loginUser(LoginRequest request) {
+        Optional<User> userOpt =
+                userRepository.findByEmail(request.getEmail());
 
-        // Step 1: Find user by email
-        Optional<User> optionalUser = userRepository.findByEmail(request.getEmail());
-
-        // Step 2: Check if user exists
-        if (optionalUser.isEmpty()) {
+        if (userOpt.isEmpty())
             return "User not found";
+
+        User user = userOpt.get();
+
+        // Block disabled accounts
+        if (Boolean.FALSE.equals(user.getIsActive())) {
+            return "Your account has been disabled. " +
+                    "Please contact support.";
         }
 
-        User user = optionalUser.get();
+        if (!user.getPassword().equals(request.getPassword()))
+            return "Invalid password";
 
-        // Step 3: Check if password matches
-        if (!user.getPassword().equals(request.getPassword())) {
-            return "Wrong password";
-        }
-
-        // Step 4: Return success
         return "Login successful. Role: " + user.getRole();
     }
-
 }
-
-

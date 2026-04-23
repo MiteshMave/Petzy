@@ -2,147 +2,819 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PetCare — Your Pet's Health Partner</title>
-    <link rel="stylesheet" href="css/landing.css">
-    <link rel="stylesheet" href="css/landing.css">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Petzy — Pet Healthcare Made Simple</title>
+    <link rel="icon" href="data:,">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box}
+        :root{
+            --g:#16a34a;--gd:#14532d;--gl:#f0fdf4;
+            --gm:#dcfce7;--text:#111827;--muted:#6b7280;
+            --border:#e5e7eb;
+        }
+        html{scroll-behavior:smooth}
+        body{font-family:-apple-system,BlinkMacSystemFont,
+            'Segoe UI',sans-serif;color:var(--text);background:#fff}
+
+        /* NAV */
+        nav{
+            position:sticky;top:0;z-index:100;
+            background:rgba(255,255,255,.96);
+            backdrop-filter:blur(12px);
+            border-bottom:1px solid var(--border);
+            padding:0 40px;
+            display:grid;
+            grid-template-columns:1fr auto 1fr;
+            align-items:center;
+            height:60px;
+        }
+        .brand{
+            font-size:22px;font-weight:800;
+            color:var(--gd);letter-spacing:-1px;
+            text-decoration:none;
+        }
+        .brand span{color:var(--g)}
+
+        .nav-center{
+            display:flex;gap:4px;
+            align-items:center;
+        }
+        .nav-center a{
+            padding:7px 14px;border-radius:8px;
+            font-size:13px;font-weight:500;
+            color:var(--muted);text-decoration:none;
+            transition:all .2s;white-space:nowrap;
+        }
+        .nav-center a:hover{
+            color:var(--gd);background:var(--gl);
+        }
+        .nav-center a.active{
+            color:var(--gd);background:var(--gl);
+        }
+
+        .nav-right{
+            display:flex;gap:8px;justify-content:flex-end;
+        }
+        .nav-right a{
+            padding:8px 18px;border-radius:8px;
+            font-size:13px;font-weight:600;
+            text-decoration:none;transition:all .2s;
+        }
+        .btn-in{color:var(--gd);
+            border:1.5px solid var(--g)}
+        .btn-in:hover{background:var(--gl)}
+        .btn-up{background:var(--g);color:#fff}
+        .btn-up:hover{background:var(--gd)}
+
+        @media(max-width:768px){
+            nav{grid-template-columns:1fr 1fr;padding:0 20px}
+            .nav-center{display:none}
+        }
+
+        /* HERO */
+        .hero{
+            background:linear-gradient(
+                135deg,#052e16 0%,#14532d 55%,#166534 100%);
+            color:#fff;padding:90px 48px 0;
+            display:grid;grid-template-columns:1fr 1fr;
+            gap:48px;align-items:end;overflow:hidden;
+        }
+        @media(max-width:768px){
+            .hero{grid-template-columns:1fr;
+                  padding:60px 24px 0;text-align:center}
+        }
+        .hero-left{padding-bottom:60px}
+        .hero-badge{
+            display:inline-block;
+            background:rgba(255,255,255,.12);
+            border:1px solid rgba(255,255,255,.2);
+            border-radius:20px;padding:6px 16px;
+            font-size:13px;margin-bottom:20px;
+        }
+        .hero h1{
+            font-size:clamp(34px,5vw,58px);
+            font-weight:800;line-height:1.1;
+            letter-spacing:-1.5px;margin-bottom:18px;
+        }
+        .hero h1 span{color:#4ade80}
+        .hero p{
+            font-size:17px;opacity:.85;
+            line-height:1.7;margin-bottom:32px;
+            max-width:460px;
+        }
+        .hero-btns{display:flex;gap:12px;flex-wrap:wrap}
+        .hbtn-p{
+            padding:13px 28px;background:#4ade80;
+            color:#052e16;border:none;border-radius:10px;
+            font-size:15px;font-weight:700;cursor:pointer;
+            text-decoration:none;transition:all .2s;
+        }
+        .hbtn-p:hover{background:#86efac;
+            transform:translateY(-1px)}
+        .hbtn-s{
+            padding:13px 28px;background:transparent;
+            color:#fff;
+            border:1.5px solid rgba(255,255,255,.4);
+            border-radius:10px;font-size:15px;
+            font-weight:600;text-decoration:none;
+            transition:all .2s;
+        }
+        .hbtn-s:hover{background:rgba(255,255,255,.1)}
+
+        /* HERO PHOTOS */
+        .hero-right{
+            display:flex;align-items:flex-end;gap:16px;
+        }
+        .pet-col{display:flex;flex-direction:column;gap:16px}
+        .pet-col:nth-child(2){margin-bottom:40px}
+        .pet-img{
+            border-radius:20px;overflow:hidden;
+            box-shadow:0 20px 60px rgba(0,0,0,.4);
+        }
+        .pet-img img{
+            width:100%;height:100%;
+            object-fit:cover;display:block;
+        }
+        @media(max-width:768px){.hero-right{display:none}}
+
+        /* STATS BAR */
+        .stats-bar{
+            background:rgba(255,255,255,.08);
+            border-top:1px solid rgba(255,255,255,.1);
+            padding:24px 48px;
+            display:flex;gap:48px;flex-wrap:wrap;
+            grid-column:span 2;
+        }
+        .hstat .n{font-size:28px;font-weight:800;color:#4ade80}
+        .hstat .l{font-size:13px;opacity:.7;margin-top:2px}
+
+        /* SECTIONS */
+        section{padding:80px 48px}
+        @media(max-width:600px){section{padding:56px 20px}}
+        .sec-lbl{font-size:12px;font-weight:700;color:var(--g);
+            text-transform:uppercase;letter-spacing:.1em;
+            margin-bottom:8px;}
+        .sec-ttl{font-size:clamp(26px,4vw,38px);font-weight:800;
+            letter-spacing:-.5px;line-height:1.2;margin-bottom:10px;}
+        .sec-sub{font-size:16px;color:var(--muted);line-height:1.6;
+            max-width:540px;}
+        .sec-hd{margin-bottom:44px}
+        .center{text-align:center}
+        .center .sec-sub{margin:0 auto}
+        .bg-gray{background:#f9fafb}
+        .mx{max-width:1100px;margin:0 auto}
+
+        /* GALLERY */
+        .gallery{display:grid;
+            grid-template-columns:repeat(5,1fr);
+            gap:16px;}
+        @media(max-width:900px){
+            .gallery{grid-template-columns:repeat(3,1fr)}}
+        @media(max-width:580px){
+            .gallery{grid-template-columns:repeat(2,1fr)}}
+        .gcard{border-radius:16px;overflow:hidden;
+            position:relative;aspect-ratio:3/4;
+            box-shadow:0 4px 20px rgba(0,0,0,.08);}
+        .gcard img{width:100%;height:100%;
+            object-fit:cover;transition:transform .4s;}
+        .gcard:hover img{transform:scale(1.05)}
+        .gcard .glbl{
+            position:absolute;bottom:0;left:0;right:0;
+            background:linear-gradient(transparent,rgba(0,0,0,.7));
+            color:#fff;padding:20px 12px 12px;
+            font-size:14px;font-weight:600;}
+
+        /* STEPS */
+        .steps{display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+            gap:20px;}
+        .step{background:var(--gl);
+            border:1px solid var(--gm);
+            border-radius:16px;padding:28px 22px;}
+        .step-n{width:32px;height:32px;background:var(--g);
+            color:#fff;border-radius:50%;
+            display:flex;align-items:center;justify-content:center;
+            font-size:13px;font-weight:700;margin-bottom:14px;}
+        .step-ic{font-size:26px;margin-bottom:10px}
+        .step h3{font-size:15px;font-weight:700;margin-bottom:6px}
+        .step p{font-size:13px;color:var(--muted);line-height:1.6}
+
+        /* LEADERBOARD */
+        .lb-grid{display:grid;grid-template-columns:1fr 1fr;
+            gap:28px;}
+        @media(max-width:700px){
+            .lb-grid{grid-template-columns:1fr}}
+        .lb-panel{background:#fff;
+            border:1px solid var(--border);
+            border-radius:20px;overflow:hidden;}
+        .lb-head{padding:18px 22px;
+            border-bottom:1px solid var(--border);
+            display:flex;align-items:center;gap:10px;}
+        .lb-head h3{font-size:16px;font-weight:700}
+        .lb-head .sub{font-size:12px;color:var(--muted);margin-top:2px}
+        .lb-item{display:flex;align-items:center;
+            padding:12px 22px;gap:12px;transition:background .15s;}
+        .lb-item:hover{background:#f9fafb}
+        .lb-rank{width:26px;height:26px;border-radius:50%;
+            display:flex;align-items:center;justify-content:center;
+            font-size:12px;font-weight:700;flex-shrink:0;}
+        .r1{background:#fef3c7;color:#d97706}
+        .r2{background:#f1f5f9;color:#475569}
+        .r3{background:#fefce8;color:#ca8a04}
+        .rn{background:#f8fafc;color:#94a3b8}
+        .lb-av{width:38px;height:38px;border-radius:50%;
+            display:flex;align-items:center;justify-content:center;
+            font-size:15px;font-weight:700;flex-shrink:0;}
+        .av-v{background:#e0e7ff;color:#4338ca}
+        .av-h{background:#dbeafe;color:#1d4ed8}
+        .lb-info{flex:1;min-width:0}
+        .lb-name{font-size:14px;font-weight:600;
+            white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+        .lb-meta{font-size:12px;color:var(--muted);margin-top:1px}
+        .lb-score{text-align:right;flex-shrink:0}
+        .lb-pts{font-size:15px;font-weight:700;color:var(--g)}
+        .lb-pl{font-size:11px;color:var(--muted)}
+        .tier-tag{display:inline-block;padding:2px 7px;
+            border-radius:8px;font-size:10px;font-weight:600;
+            margin-top:3px;}
+        .tc{background:#fef3c7;color:#d97706}
+        .tp{background:#f1f5f9;color:#6b7280}
+        .tg{background:#fefce8;color:#ca8a04}
+        .ts{background:#f1f5f9;color:#64748b}
+        .tn{background:var(--gl);color:var(--g)}
+        .lb-empty{padding:40px 22px;text-align:center;
+            color:var(--muted);font-size:14px;}
+        .shimmer{height:52px;border-radius:8px;margin:8px 22px;
+            background:linear-gradient(90deg,
+                #f0f0f0 25%,#e8e8e8 50%,#f0f0f0 75%);
+            background-size:200% 100%;
+            animation:sh 1.4s infinite;}
+        @keyframes sh{
+            0%{background-position:200% 0}
+            100%{background-position:-200% 0}}
+
+        /* FEATURES */
+        .feat-grid{display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(270px,1fr));
+            gap:20px;}
+        .feat{background:#fff;border:1px solid var(--border);
+            border-radius:16px;padding:26px;transition:all .2s;}
+        .feat:hover{border-color:var(--g);
+            box-shadow:0 4px 20px rgba(22,163,74,.1);
+            transform:translateY(-2px);}
+        .feat-ic{width:46px;height:46px;background:var(--gl);
+            border-radius:12px;display:flex;align-items:center;
+            justify-content:center;font-size:20px;margin-bottom:14px;}
+        .feat h3{font-size:16px;font-weight:700;margin-bottom:6px}
+        .feat p{font-size:13px;color:var(--muted);line-height:1.6}
+
+        /* ROLES */
+        .roles-grid{display:grid;
+            grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+            gap:18px;}
+        .role{border-radius:16px;padding:26px 22px;border:1px solid}
+        .ro{background:#f0fdf4;border-color:#86efac}
+        .rv{background:#f0f9ff;border-color:#bae6fd}
+        .rh{background:#eff6ff;border-color:#bfdbfe}
+        .role h3{font-size:15px;font-weight:700;margin:10px 0 8px}
+        .role ul{padding-left:16px}
+        .role ul li{font-size:13px;color:var(--muted);
+            margin-bottom:4px;line-height:1.5}
+
+        /* TIERS */
+        .tiers{display:flex;gap:12px;justify-content:center;
+            flex-wrap:wrap;}
+        .tier-c{background:#fff;border:1px solid var(--border);
+            border-radius:14px;padding:20px 22px;
+            text-align:center;flex:1;min-width:130px;}
+        .tier-c .ic{font-size:26px;margin-bottom:6px}
+        .tier-c .nm{font-size:13px;font-weight:700;margin-bottom:4px}
+        .tier-c .pt{font-size:12px;color:var(--muted)}
+
+        /* CTA */
+        .cta{background:linear-gradient(135deg,#052e16,#166534);
+            color:#fff;text-align:center;padding:80px 48px;}
+        .cta h2{font-size:clamp(26px,4vw,40px);font-weight:800;
+            margin-bottom:12px;}
+        .cta p{font-size:17px;opacity:.8;margin-bottom:28px}
+        .cta-btns{display:flex;gap:12px;
+            justify-content:center;flex-wrap:wrap;}
+
+        /* FOOTER */
+        footer{background:#0f172a;color:#94a3b8;
+            padding:28px 48px;display:flex;
+            justify-content:space-between;align-items:center;
+            flex-wrap:wrap;gap:10px;font-size:13px;}
+        footer strong{color:#fff}
+    </style>
 </head>
 <body>
 
-<!-- NAVBAR -->
-<nav class="land-nav">
-    <div class="land-nav-inner">
-        <div class="logo">🐾 Petzy</div>
-        <ul class="nav-links">
-            <li><a href="#home">Home</a></li>
-            <li><a href="#services">Services</a></li>
-            <li><a href="#pets">Pets</a></li>
-            <li><a href="#about">About</a></li>
-        </ul>
-        <div class="nav-auth">
-            <a href="login.html" class="btn-nav-login">Sign In</a>
-            <a href="register.html" class="btn-nav-register">Sign Up</a>
-        </div>
+<!-- NAV -->
+<nav>
+    <a href="#" class="brand">🐾 Pet<span>zy</span></a>
+
+    <!-- CENTER NAV LINKS -->
+    <div class="nav-center">
+        <a href="#how-it-works">How It Works</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#features">Features</a>
+        <a href="#for-who">For Who</a>
+        <a href="#rewards">Rewards</a>
+    </div>
+
+    <div class="nav-right">
+        <a href="/login.html" class="btn-in">Sign In</a>
+        <a href="/register.html" class="btn-up">Get Started</a>
     </div>
 </nav>
 
-<!-- HERO SECTION -->
-<section class="hero" id="home">
+<!-- HERO -->
+<div class="hero" id="home">
     <div class="hero-left">
-        <h1>Loving care, trusted services, and everything your pet needs — all in one place.</h1>
-        <p>Book vet appointments, track health records, and manage your pet's wellbeing easily.</p>
-        <div class="hero-search">
-            <span>Hey Friend, who is your pet?</span>
-            <a href="register.html" class="btn-hero">Get Started</a>
+        <div class="hero-badge">🐾 India's Pet Healthcare Platform</div>
+        <h1>Your Pet's Health,<br><span>Simplified.</span></h1>
+        <p>Book appointments with verified vets and hospitals,
+            track health records, and earn rewards —
+            all in one place.</p>
+        <div class="hero-btns">
+            <a href="/register.html" class="hbtn-p">
+                Book Appointment →
+            </a>
+            <a href="/login.html" class="hbtn-s">Sign In</a>
         </div>
     </div>
     <div class="hero-right">
-        <div class="hero-img-grid">
-            <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=300&h=200&fit=crop" alt="Dog">
-            <div class="hero-tag">
-                <p>Services for our customers</p>
-                <img src="https://images.unsplash.com/photo-1559190394-df5a28aab5c5?w=300&h=160&fit=crop" alt="Vet">
+        <div class="pet-col">
+            <div class="pet-img" style="width:155px;height:195px">
+                <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=400&q=80"
+                     alt="Dog">
+            </div>
+            <div class="pet-img" style="width:155px;height:155px">
+                <img src="https://images.unsplash.com/photo-1574144611937-0df059b5ef3e?w=400&q=80"
+                     alt="Cat">
+            </div>
+        </div>
+        <div class="pet-col">
+            <div class="pet-img" style="width:155px;height:155px">
+                <img src="https://images.unsplash.com/photo-1601979031925-424e53b6caaa?w=400&q=80"
+                     alt="Puppy">
+            </div>
+            <div class="pet-img" style="width:155px;height:195px">
+                <img src="https://images.unsplash.com/photo-1548802673-380ab8ebc7b7?w=400&q=80"
+                     alt="Kitten">
+            </div>
+        </div>
+    </div>
+    <div class="stats-bar">
+        <div class="hstat">
+            <div class="n" id="h-users">—</div>
+            <div class="l">Registered Users</div>
+        </div>
+        <div class="hstat">
+            <div class="n" id="h-apts">—</div>
+            <div class="l">Appointments Booked</div>
+        </div>
+        <div class="hstat">
+            <div class="n" id="h-vets">—</div>
+            <div class="l">Verified Vets</div>
+        </div>
+        <div class="hstat">
+            <div class="n" id="h-hosps">—</div>
+            <div class="l">Partner Hospitals</div>
+        </div>
+    </div>
+</div>
+
+<!-- PET GALLERY -->
+<section>
+    <div class="mx">
+        <div class="sec-hd center">
+            <div class="sec-lbl">Our Community</div>
+            <div class="sec-ttl">Caring for Every Kind of Pet</div>
+            <div class="sec-sub" style="margin:0 auto">
+                From playful pups to curious cats — Petzy is
+                built for all pets and all pet lovers.
+            </div>
+        </div>
+        <div class="gallery">
+            <div class="gcard">
+                <img src="https://images.unsplash.com/photo-1561037404-61cd46aa615b?w=500&q=80"
+                     alt="Dog">
+                <div class="glbl">🐕 Dogs</div>
+            </div>
+            <div class="gcard">
+                <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=500&q=80"
+                     alt="Cat">
+                <div class="glbl">🐈 Cats</div>
+            </div>
+            <div class="gcard">
+                <img src="https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=500&q=80"
+                     alt="Rabbit">
+                <div class="glbl">🐇 Rabbits</div>
+            </div>
+            <div class="gcard">
+                <img src="https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=500&q=80"
+                     alt="Parrot">
+                <div class="glbl">🦜 Birds</div>
+            </div>
+            <div class="gcard">
+                <img src="https://images.unsplash.com/photo-1425082661705-1834bfd09dca?w=500&q=80"
+                     alt="Small Pet">
+                <div class="glbl">🐹 Small Pets</div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- PET CATEGORIES -->
-<section class="pets-section" id="pets">
-    <h2>Your Pet's Happiness Starts Here.<br>Book grooming, vet care, and pet services with ease. Register now.</h2>
-    <div class="pet-categories">
-        <div class="pet-cat">
-            <div class="pet-circle">
-                <img src="https://images.unsplash.com/photo-1587300003388-59208cc962cb?w=120&h=120&fit=crop" alt="Dog">
+<!-- HOW IT WORKS -->
+<section class="bg-gray" id="how-it-works">
+    <div class="mx">
+        <div class="sec-hd center">
+            <div class="sec-lbl">How It Works</div>
+            <div class="sec-ttl">Book an Appointment in Minutes</div>
+            <div class="sec-sub" style="margin:0 auto">
+                Simple, fast, and reliable from start to finish.
             </div>
-            <span>Dog</span>
         </div>
-        <div class="pet-cat">
-            <div class="pet-circle">
-                <img src="https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=120&h=120&fit=crop" alt="Cat">
+        <div class="steps">
+            <div class="step">
+                <div class="step-ic">👤</div>
+                <div class="step-n">1</div>
+                <h3>Create Your Account</h3>
+                <p>Sign up as a Pet Owner, Vet, or Hospital.
+                    Each role gets a dedicated dashboard.</p>
             </div>
-            <span>Cat</span>
-        </div>
-        <div class="pet-cat">
-            <div class="pet-circle">
-                <img src="https://images.unsplash.com/photo-1552728089-57bdde30beb3?w=120&h=120&fit=crop" alt="Birds">
+            <div class="step">
+                <div class="step-ic">🔍</div>
+                <div class="step-n">2</div>
+                <h3>Find a Verified Provider</h3>
+                <p>Browse verified vets and hospitals.
+                    See live availability and choose
+                    the right provider.</p>
             </div>
-            <span>Birds</span>
-        </div>
-        <div class="pet-cat">
-            <div class="pet-circle">
-                <img src="https://images.unsplash.com/photo-1585110396000-c9ffd4e4b308?w=120&h=120&fit=crop" alt="Rabbit">
+            <div class="step">
+                <div class="step-ic">📅</div>
+                <div class="step-n">3</div>
+                <h3>Pick a Time Slot</h3>
+                <p>Choose from Morning, Afternoon,
+                    or Evening slots. Emergency cases
+                    are always prioritized first.</p>
             </div>
-            <span>Rabbit</span>
-        </div>
-        <div class="pet-cat">
-            <div class="pet-circle plus-circle">
-                <span>+</span>
+            <div class="step">
+                <div class="step-ic">📋</div>
+                <div class="step-n">4</div>
+                <h3>Get Health Records</h3>
+                <p>After the visit, your vet adds diagnosis,
+                    treatment, and prescription notes to
+                    your pet's digital health record.</p>
             </div>
-            <span>Others</span>
         </div>
     </div>
 </section>
 
-<!-- SERVICES SECTION -->
-<section class="services-section" id="services">
-    <h2>What We Offer</h2>
-    <div class="services-grid">
-        <div class="service-card">
-            <div class="service-icon">📅</div>
-            <h3>Appointment Booking</h3>
-            <p>Book vet appointments instantly with priority scheduling for emergencies.</p>
+<!-- LEADERBOARD -->
+<section id="leaderboard">
+    <div class="mx">
+        <div class="sec-hd center">
+            <div class="sec-lbl">🏆 Leaderboard</div>
+            <div class="sec-ttl">Top Performers</div>
+            <div class="sec-sub" style="margin:0 auto">
+                Our most active vets and hospitals ranked
+                by platform performance.
+            </div>
         </div>
-        <div class="service-card">
-            <div class="service-icon">📋</div>
-            <h3>Health Records</h3>
-            <p>Track your pet's full medical history — diagnosis, treatment, medicines.</p>
-        </div>
-        <div class="service-card">
-            <div class="service-icon">👨‍⚕️</div>
-            <h3>Expert Vets</h3>
-            <p>Connect with verified veterinarians for the best care for your pet.</p>
-        </div>
-        <div class="service-card">
-            <div class="service-icon">🔔</div>
-            <h3>Priority Care</h3>
-            <p>Emergency cases handled first with our intelligent scheduling system.</p>
+        <div class="lb-grid">
+            <div class="lb-panel">
+                <div class="lb-head">
+                    <div style="font-size:22px">🩺</div>
+                    <div>
+                        <h3>Top Veterinarians</h3>
+                        <div class="sub">Ranked by PawPoints</div>
+                    </div>
+                </div>
+                <div id="top-vets">
+                    <div class="shimmer"></div>
+                    <div class="shimmer"></div>
+                    <div class="shimmer"></div>
+                </div>
+            </div>
+            <div class="lb-panel">
+                <div class="lb-head">
+                    <div style="font-size:22px">🏥</div>
+                    <div>
+                        <h3>Top Hospitals</h3>
+                        <div class="sub">Ranked by Boost Credits</div>
+                    </div>
+                </div>
+                <div id="top-hospitals">
+                    <div class="shimmer"></div>
+                    <div class="shimmer"></div>
+                    <div class="shimmer"></div>
+                </div>
+            </div>
         </div>
     </div>
 </section>
 
-<!-- ABOUT SECTION -->
-<section class="about-section" id="about">
-    <div class="about-left">
-        <h2>Because They're Family</h2>
-        <p>PetCare is built for pet owners who treat their animals like family. We connect you with the best vets, keep track of every health record, and make sure your pet gets the care they deserve — on time, every time.</p>
-        <a href="register.html" class="btn btn-primary">Join PetCare Today</a>
-    </div>
-    <div class="about-right">
-        <img src="https://images.unsplash.com/photo-1450778869180-41d0601e046e?w=400&h=300&fit=crop" alt="Pet Family">
+<!-- FEATURES -->
+<section class="bg-gray" id="features">
+    <div class="mx">
+        <div class="sec-hd center">
+            <div class="sec-lbl">Features</div>
+            <div class="sec-ttl">Everything Your Pet Needs</div>
+        </div>
+        <div class="feat-grid">
+            <div class="feat">
+                <div class="feat-ic">⚡</div>
+                <h3>Priority Scheduling</h3>
+                <p>Emergency cases always go first. Our system
+                    ensures the most critical appointments are
+                    seen before routine checkups.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-ic">📋</div>
+                <h3>Digital Health Records</h3>
+                <p>Complete diagnosis, treatment notes, and
+                    prescriptions after every vet visit.
+                    Your pet's full history, always accessible.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-ic">🕐</div>
+                <h3>Slot-Based Booking</h3>
+                <p>No double bookings ever. Vets define available
+                    slots and patients pick from what is
+                    truly free.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-ic">⭐</div>
+                <h3>PawPoints Rewards</h3>
+                <p>Earn points for every booking and activity.
+                    Climb from New Paw to Champion Paw
+                    and unlock exclusive benefits.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-ic">✅</div>
+                <h3>Verified Providers</h3>
+                <p>Every vet and hospital is reviewed and approved
+                    before accepting any appointments.
+                    Quality guaranteed.</p>
+            </div>
+            <div class="feat">
+                <div class="feat-ic">🏥</div>
+                <h3>Two Booking Paths</h3>
+                <p>Choose an independent vet for full health records,
+                    or a registered hospital for specialized
+                    and advanced care.</p>
+            </div>
+        </div>
     </div>
 </section>
+
+<!-- FOR WHO -->
+<section id="for-who">
+    <div class="mx">
+        <div class="sec-hd center">
+            <div class="sec-lbl">Who Is Petzy For?</div>
+            <div class="sec-ttl">Built for Everyone</div>
+        </div>
+        <div class="roles-grid">
+            <div class="role ro">
+                <div style="font-size:30px">🐾</div>
+                <h3>Pet Owner</h3>
+                <ul>
+                    <li>Manage multiple pets</li>
+                    <li>Book with vet or hospital</li>
+                    <li>View digital health records</li>
+                    <li>Earn PawPoints rewards</li>
+                </ul>
+            </div>
+            <div class="role rv">
+                <div style="font-size:30px">🩺</div>
+                <h3>Independent Vet</h3>
+                <ul>
+                    <li>Define your own time slots</li>
+                    <li>Manage priority appointment queue</li>
+                    <li>Add prescriptions and records</li>
+                    <li>Earn PawPoints per activity</li>
+                </ul>
+            </div>
+            <div class="role rh">
+                <div style="font-size:30px">🏥</div>
+                <h3>Hospital</h3>
+                <ul>
+                    <li>Receive appointment requests</li>
+                    <li>Priority-sorted queue view</li>
+                    <li>Earn HospitalBoost credits</li>
+                    <li>Earn Verified badge</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- TIERS / REWARDS -->
+<section class="bg-gray" id="rewards">
+    <div class="mx center">
+        <div class="sec-hd">
+            <div class="sec-lbl">Loyalty Program</div>
+            <div class="sec-ttl">The PawPoints Journey</div>
+            <div class="sec-sub" style="margin:0 auto">
+                Every booking earns you points.
+                Watch your tier grow and unlock benefits.
+            </div>
+        </div>
+        <div class="tiers">
+            <div class="tier-c">
+                <div class="ic">🐾</div>
+                <div class="nm">New Paw</div>
+                <div class="pt">Start here</div>
+            </div>
+            <div class="tier-c">
+                <div class="ic">🥈</div>
+                <div class="nm">Silver Paw</div>
+                <div class="pt">200 pts</div>
+            </div>
+            <div class="tier-c">
+                <div class="ic">🥇</div>
+                <div class="nm">Gold Paw</div>
+                <div class="pt">600 pts</div>
+            </div>
+            <div class="tier-c">
+                <div class="ic">💎</div>
+                <div class="nm">Platinum Paw</div>
+                <div class="pt">1,500 pts</div>
+            </div>
+            <div class="tier-c">
+                <div class="ic">👑</div>
+                <div class="nm">Champion Paw</div>
+                <div class="pt">3,000 pts</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<div class="cta">
+    <h2>Your Pet Deserves the Best</h2>
+    <p>Join pet owners who trust Petzy for their pet's health.</p>
+    <div class="cta-btns">
+        <a href="/register.html" class="hbtn-p">Get Started Free →</a>
+        <a href="/login.html" class="hbtn-s">Already have an account</a>
+    </div>
+</div>
 
 <!-- FOOTER -->
-<footer class="land-footer">
-    <div class="footer-inner">
-        <span>Contact our experts 24/7</span>
-        <span>🐾 PetCare Management System</span>
-        <a href="#home">Back to top</a>
-    </div>
+<footer>
+    <div><strong>🐾 Petzy</strong> — Pet Healthcare Made Simple</div>
+    <div>© 2026 Petzy. All rights reserved.</div>
 </footer>
 
-<script src="js/app.js"></script>
 <script>
-    // If already logged in, redirect to their dashboard
-    const email = localStorage.getItem('email');
-    const role  = localStorage.getItem('role');
-    if (email && role) {
-        if (role === 'PET_OWNER') window.location.href = 'dashboard-owner.html';
-        else if (role === 'VET')   window.location.href = 'dashboard-vet.html';
-        else if (role === 'ADMIN') window.location.href = 'dashboard-admin.html';
-    }
-</script>
+    var API = window.location.origin;
 
+    // Active nav link on scroll
+    var sections = ['how-it-works','leaderboard',
+                    'features','for-who','rewards'];
+    window.addEventListener('scroll', function() {
+        var scrollY = window.scrollY + 80;
+        sections.forEach(function(id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            var link = document.querySelector(
+                '.nav-center a[href="#'+id+'"]');
+            if (!link) return;
+            if (el.offsetTop <= scrollY &&
+                el.offsetTop + el.offsetHeight > scrollY) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+    });
+
+    // Hero stats
+    fetch(API + '/api/superadmin/stats')
+        .then(function(r){return r.json();})
+        .then(function(s){
+            count('h-users', s.totalUsers        || 0);
+            count('h-apts',  s.totalAppointments || 0);
+            count('h-vets',  s.totalVets         || 0);
+            count('h-hosps', s.totalHospitals    || 0);
+        }).catch(function(){
+            ['h-users','h-apts','h-vets','h-hosps']
+                .forEach(function(id){
+                    document.getElementById(id).textContent='0';
+                });
+        });
+
+    function count(id, target) {
+        var el = document.getElementById(id);
+        if (!target) { el.textContent='0'; return; }
+        var cur=0, step=Math.max(1,Math.ceil(target/60));
+        var t = setInterval(function(){
+            cur+=step;
+            if(cur>=target){cur=target;clearInterval(t);}
+            el.textContent=cur.toLocaleString();
+        },16);
+    }
+
+    function tierClass(tier){
+        return {CHAMPION_PAW:'tc',PLATINUM_PAW:'tp',
+                GOLD_PAW:'tg',SILVER_PAW:'ts',NEW_PAW:'tn'}
+            [tier]||'tn';
+    }
+
+    // Top Vets
+    fetch(API + '/api/superadmin/vets')
+        .then(function(r){return r.json();})
+        .then(function(vets){
+            var el = document.getElementById('top-vets');
+            var list = vets.filter(function(v){
+                return v.isApproved &&
+                       v.isActive !== false;
+            }).sort(function(a,b){
+                return (b.pawPoints||0)-(a.pawPoints||0);
+            }).slice(0,5);
+
+            if(!list.length){
+                el.innerHTML='<div class="lb-empty">'+
+                    '🩺 No verified vets yet</div>';
+                return;
+            }
+            var medals=['🥇','🥈','🥉','4','5'];
+            el.innerHTML=list.map(function(v,i){
+                var rc=i===0?'r1':i===1?'r2':i===2?'r3':'rn';
+                var tier=v.pawTier||'NEW_PAW';
+                return '<div class="lb-item">'+
+                    '<div class="lb-rank '+rc+'">'+
+                        (i<3?medals[i]:(i+1))+'</div>'+
+                    '<div class="lb-av av-v">'+
+                        (v.name?v.name[0].toUpperCase():'V')+'</div>'+
+                    '<div class="lb-info">'+
+                        '<div class="lb-name">Dr. '+v.name+'</div>'+
+                        '<div class="lb-meta">'+
+                            (v.specialization||'Veterinarian')+'</div>'+
+                        '<span class="tier-tag '+tierClass(tier)+'">'+
+                            tier.replace(/_/g,' ')+'</span>'+
+                    '</div>'+
+                    '<div class="lb-score">'+
+                        '<div class="lb-pts">'+
+                            (v.pawPoints||0).toLocaleString()+'</div>'+
+                        '<div class="lb-pl">PawPoints</div>'+
+                    '</div>'+
+                '</div>';
+            }).join('');
+        }).catch(function(){
+            document.getElementById('top-vets').innerHTML=
+                '<div class="lb-empty">Could not load</div>';
+        });
+
+    // Top Hospitals
+    fetch(API + '/api/superadmin/hospitals')
+        .then(function(r){return r.json();})
+        .then(function(hospitals){
+            var el=document.getElementById('top-hospitals');
+            var list=hospitals.filter(function(h){
+                return h.isApproved &&
+                       h.isActive !== false;
+            }).sort(function(a,b){
+                return (b.boostCredits||0)-(a.boostCredits||0);
+            }).slice(0,5);
+
+            if(!list.length){
+                el.innerHTML='<div class="lb-empty">'+
+                    '🏥 No verified hospitals yet</div>';
+                return;
+            }
+            var medals=['🥇','🥈','🥉','4','5'];
+            el.innerHTML=list.map(function(h,i){
+                var rc=i===0?'r1':i===1?'r2':i===2?'r3':'rn';
+                return '<div class="lb-item">'+
+                    '<div class="lb-rank '+rc+'">'+
+                        (i<3?medals[i]:(i+1))+'</div>'+
+                    '<div class="lb-av av-h">'+
+                        (h.name?h.name[0].toUpperCase():'H')+'</div>'+
+                    '<div class="lb-info">'+
+                        '<div class="lb-name">'+h.name+'</div>'+
+                        '<div class="lb-meta">'+
+                            (h.hospitalAddress||'Hospital')+'</div>'+
+                        (h.isVerified?
+                            '<span style="font-size:11px;'+
+                            'color:#16a34a;font-weight:600">'+
+                            '✓ Verified</span>':'')+
+                    '</div>'+
+                    '<div class="lb-score">'+
+                        '<div class="lb-pts">'+
+                            (h.boostCredits||0).toLocaleString()+'</div>'+
+                        '<div class="lb-pl">Boost Credits</div>'+
+                    '</div>'+
+                '</div>';
+            }).join('');
+        }).catch(function(){
+            document.getElementById('top-hospitals').innerHTML=
+                '<div class="lb-empty">Could not load</div>';
+        });
+</script>
 </body>
 </html>

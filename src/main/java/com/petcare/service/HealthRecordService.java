@@ -22,26 +22,22 @@ public class HealthRecordService {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private PawPointsService pawPointsService;
+
     public String addRecord(HealthRecordRequest request) {
 
-        // Find pet
         Optional<Pet> optionalPet = petRepository.findById(request.getPetId());
-        if (optionalPet.isEmpty()) {
-            return "Pet not found";
-        }
+        if (optionalPet.isEmpty()) return "Pet not found";
 
-        // Find vet
-        Optional<User> optionalVet = userRepository.findById(request.getVetId());
-        if (optionalVet.isEmpty()) {
-            return "Vet not found";
-        }
+        // Find vet by email instead of ID — more reliable
+        Optional<User> optionalVet = userRepository.findByEmail(request.getVetEmail());
+        if (optionalVet.isEmpty()) return "Vet not found";
 
-        // Make sure it is actually a vet
         if (optionalVet.get().getRole() != Role.VET) {
             return "Only vets can add health records";
         }
 
-        // Create health record
         HealthRecord record = new HealthRecord();
         record.setPet(optionalPet.get());
         record.setVet(optionalVet.get());
@@ -52,6 +48,8 @@ public class HealthRecordService {
         record.setVisitDate(request.getVisitDate());
 
         healthRecordRepository.save(record);
+
+        pawPointsService.awardPoints(optionalVet.get(), 25, "Added health record");
 
         return "Health record added successfully";
     }

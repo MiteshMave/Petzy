@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PetCare — Hospital Dashboard</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:,">
+    <style>
+        .avail-btn {
+            padding: 8px 20px; border: none;
+            border-radius: 20px; font-size: 13px;
+            font-weight: 500; cursor: pointer;
+        }
+        .is-avail  { background:#22c55e; color:white; }
+        .not-avail { background:#ef4444; color:white; }
+
+        .status-card {
+            border-radius:10px; padding:14px 18px;
+            margin-bottom:16px; font-size:14px;
+        }
+        .status-pending  { background:#fef3c7;
+                           border:1px solid #f59e0b; }
+        .status-approved { background:#f0fdf4;
+                           border:1px solid #22c55e; }
+
+        .slot-grid { display:flex;flex-wrap:wrap;gap:8px;
+                     margin-top:8px; }
+        .slot-pill {
+            padding:6px 14px; border-radius:20px;
+            font-size:13px; border:1.5px solid #cbd5e1;
+            background:white; transition:all .15s;
+        }
+        .slot-pill.free   { background:#f0fdf4;color:#16a34a;
+                            border-color:#86efac; }
+        .slot-pill.booked { background:#fee2e2;color:#dc2626;
+                            border-color:#fca5a5;
+                            text-decoration:line-through; }
+        .segment-label {
+            font-size:12px;font-weight:600;color:#64748b;
+            text-transform:uppercase;letter-spacing:.05em;
+            margin:10px 0 4px;
+        }
+        .predefined-grid {
+            display:grid;
+            grid-template-columns:repeat(4,1fr);
+            gap:8px;margin:10px 0;
+        }
+        .pre-slot {
+            padding:8px 0;text-align:center;
+            border:1.5px solid #e2e8f0;border-radius:8px;
+            font-size:13px;cursor:pointer;transition:all .15s;
+            background:white;
+        }
+        .pre-slot:hover   { border-color:#3b82f6;
+                            background:#eff6ff;color:#1d4ed8; }
+        .pre-slot.selected{ border-color:#16a34a;
+                            background:#f0fdf4;color:#15803d;
+                            font-weight:500; }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <h1>🏥 PetCare — Hospital Panel</h1>
+    <div class="nav-right">
+        <span class="nav-user" id="nav-email"></span>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+    </div>
+</nav>
+
+<div class="container">
+
+    <!-- HOSPITALBOOST WIDGET -->
+    <div class="card" style="background:linear-gradient(
+            135deg,#1a3a5c,#2563a8);color:white;border:none">
+        <div style="display:flex;justify-content:space-between;
+                    align-items:center;flex-wrap:wrap;gap:12px">
+            <div>
+                <div style="font-size:12px;opacity:.8;
+                            margin-bottom:4px">
+                    HospitalBoost Credits</div>
+                <div style="font-size:36px;font-weight:500"
+                     id="boost-credits">0</div>
+                <div style="font-size:13px;opacity:.8;margin-top:4px"
+                     id="boost-tier">BASIC — Listed in search</div>
+            </div>
+            <div style="text-align:right;display:flex;
+                        flex-direction:column;
+                        align-items:flex-end;gap:8px">
+                <div id="verified-badge"
+                     style="display:none;background:#22c55e;
+                     padding:6px 14px;border-radius:20px;
+                     font-size:13px;font-weight:500">
+                    ✓ Verified Hospital
+                </div>
+                <button id="avail-btn"
+                        class="avail-btn is-avail"
+                        onclick="toggleAvailability()">
+                    🟢 Available Now
+                </button>
+                <div style="font-size:11px;opacity:.7">
+                    Earn credits by accepting appointments
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VERIFICATION BANNERS -->
+    <div id="banner-pending" class="status-card status-pending"
+         style="display:none">
+        <strong>⚠️ Profile Pending Verification</strong><br>
+        <span style="font-size:13px">
+            Your registration details have been submitted.
+            Super Admin will review and approve your profile.
+            Until approved you cannot receive appointments.
+        </span>
+        <div style="margin-top:10px">
+            <button class="btn btn-primary"
+                    style="padding:7px 16px;font-size:13px"
+                    onclick="submitForReview()">
+                Submit Profile for Review
+            </button>
+        </div>
+    </div>
+
+    <div id="banner-approved" class="status-card status-approved"
+         style="display:none">
+        ✅ <strong>Profile Verified</strong> — Your hospital is
+        approved by PetCare Admin. You can receive and manage
+        appointments.
+    </div>
+
+    <!-- STATS -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number" id="stat-total">0</div>
+            <div class="stat-label">Total Appointments</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-pending">0</div>
+            <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-confirmed">0</div>
+            <div class="stat-label">Confirmed</div>
+        </div>
+    </div>
+
+    <!-- SLOT MANAGER -->
+    <div class="card">
+        <h2>📅 Manage Available Time Slots</h2>
+        <p style="font-size:13px;color:#888;margin-bottom:16px">
+            Define your available slots. Pet owners book
+            only from these slots.
+        </p>
+        <div id="alert-slot" class="alert"></div>
+
+        <div style="display:flex;gap:12px;align-items:flex-end;
+                    flex-wrap:wrap;margin-bottom:20px">
+            <div class="form-group" style="margin:0">
+                <label>Select Date</label>
+                <input type="date" id="mgr-date"
+                       onchange="loadMySlots()"
+                       style="padding:8px 12px;border:1px solid #ddd;
+                    border-radius:6px;font-size:14px">
+            </div>
+        </div>
+
+        <div class="segment-label">🌅 Morning (8 AM – 12 PM)</div>
+        <div class="predefined-grid" id="pre-morning"></div>
+
+        <div class="segment-label">☀️ Afternoon (12 PM – 5 PM)</div>
+        <div class="predefined-grid" id="pre-afternoon"></div>
+
+        <div class="segment-label">🌆 Evening (5 PM – 9 PM)</div>
+        <div class="predefined-grid" id="pre-evening"></div>
+
+        <div style="display:flex;gap:10px;margin-top:14px;
+                    flex-wrap:wrap">
+            <button class="btn btn-success"
+                    onclick="addSelectedSlots()">
+                + Add Selected Slots
+            </button>
+            <button class="btn btn-warning"
+                    onclick="clearSelection()">
+                Clear Selection
+            </button>
+        </div>
+
+        <!-- Custom time -->
+        <div style="border-top:1px solid #f1f5f9;
+                    padding-top:16px;margin-top:16px">
+            <div class="segment-label">✏️ Add Custom Time</div>
+            <div style="display:flex;gap:10px;margin-top:8px;
+                        flex-wrap:wrap;align-items:center">
+                <input type="time" id="manual-time"
+                       style="padding:8px 12px;border:1px solid #ddd;
+                    border-radius:6px;font-size:14px">
+                <button class="btn btn-primary"
+                        onclick="addManualSlot()">
+                    Add This Slot
+                </button>
+            </div>
+        </div>
+
+        <!-- Current slots display -->
+        <div style="margin-top:20px;border-top:1px solid #f1f5f9;
+                    padding-top:16px">
+            <div class="segment-label">
+                Current Slots for Selected Date
+            </div>
+            <div id="my-slots-display"
+                 style="color:#94a3b8;font-size:13px;margin-top:8px">
+                Select a date above to view slots
+            </div>
+        </div>
+    </div>
+
+    <!-- APPOINTMENTS TABLE -->
+    <div class="card">
+        <h2>Appointment Requests — Priority Order</h2>
+        <p style="font-size:13px;color:#888;margin-bottom:16px">
+            Emergency (P1) first. Cancelled appointments
+            are hidden automatically.
+        </p>
+        <div style="overflow-x:auto">
+            <table>
+                <thead><tr>
+                    <th>Queue #</th><th>Pet</th><th>Owner</th>
+                    <th>Phone</th><th>Date</th><th>Time</th>
+                    <th>Reason</th><th>Priority</th>
+                    <th>Status</th><th>Action</th>
+                </tr></thead>
+                <tbody id="appointments-body">
+                <tr><td colspan="10"
+                        style="text-align:center;color:#888">
+                    Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+    var email = requireLogin();
+    document.getElementById('nav-email').textContent = email;
+
+    var MORNING   = ['08:00','08:30','09:00','09:30',
+                     '10:00','10:30','11:00','11:30'];
+    var AFTERNOON = ['12:00','12:30','13:00','13:30',
+                     '14:00','14:30','15:00','15:30','16:00','16:30'];
+    var EVENING   = ['17:00','17:30','18:00','18:30',
+                     '19:00','19:30','20:00','20:30'];
+    var selectedTimes = [];
+
+    window.onload = function() {
+        buildPredefinedGrid();
+        loadProfile();
+        loadAppointments();
+    };
+
+    function buildPredefinedGrid() {
+        renderPreGrid('pre-morning',   MORNING);
+        renderPreGrid('pre-afternoon', AFTERNOON);
+        renderPreGrid('pre-evening',   EVENING);
+    }
+
+    function renderPreGrid(id, times) {
+        document.getElementById(id).innerHTML = times.map(function(t) {
+            return '<div class="pre-slot" data-time="'+t+'" ' +
+                   'onclick="togglePre(this,\''+t+'\')">'+t+'</div>';
+        }).join('');
+    }
+
+    function togglePre(el, time) {
+        var idx = selectedTimes.indexOf(time);
+        if (idx === -1) {
+            selectedTimes.push(time);
+            el.classList.add('selected');
+        } else {
+            selectedTimes.splice(idx,1);
+            el.classList.remove('selected');
+        }
+    }
+
+    function clearSelection() {
+        selectedTimes = [];
+        document.querySelectorAll('.pre-slot.selected')
+            .forEach(function(el) { el.classList.remove('selected'); });
+    }
+
+    function addSelectedSlots() {
+        var date = document.getElementById('mgr-date').value;
+        if (!date) {
+            showAlert('alert-slot','Select a date first','alert-error');
+            return;
+        }
+        if (selectedTimes.length === 0) {
+            showAlert('alert-slot',
+                'Select at least one slot','alert-error');
+            return;
+        }
+        apiCall('/api/slots/add-bulk?email=' +
+                encodeURIComponent(email) + '&date=' + date,
+                'POST', selectedTimes)
+            .then(function(result) {
+                showAlert('alert-slot',
+                    result || 'Slots added','alert-success');
+                clearSelection();
+                loadMySlots();
+            });
+    }
+
+    function addManualSlot() {
+        var date = document.getElementById('mgr-date').value;
+        var time = document.getElementById('manual-time').value;
+        if (!date) {
+            showAlert('alert-slot','Select a date first','alert-error');
+            return;
+        }
+        if (!time) {
+            showAlert('alert-slot','Pick a time','alert-error');
+            return;
+        }
+        apiCall('/api/slots/add?email=' + encodeURIComponent(email) +
+                '&date=' + date + '&time=' + time + ':00', 'POST')
+            .then(function(result) {
+                showAlert('alert-slot', result, 'alert-success');
+                document.getElementById('manual-time').value = '';
+                loadMySlots();
+            });
+    }
+
+    function loadMySlots() {
+        var date = document.getElementById('mgr-date').value;
+        if (!date) return;
+        var container = document.getElementById('my-slots-display');
+        container.innerHTML =
+            '<span style="color:#888;font-size:13px">Loading...</span>';
+
+        apiCall('/api/slots/my-slots?email=' +
+                encodeURIComponent(email) + '&date=' + date)
+            .then(function(slots) {
+                if (!slots || slots.length === 0) {
+                    container.innerHTML =
+                        '<p style="color:#94a3b8;font-size:13px">' +
+                        'No slots for ' + date + '</p>';
+                    return;
+                }
+                var m=[],af=[],ev=[],on=[];
+                slots.forEach(function(s) {
+                    var h = parseInt(s.time.split(':')[0]);
+                    if      (h>=6&&h<12)  m.push(s);
+                    else if (h>=12&&h<17) af.push(s);
+                    else if (h>=17&&h<21) ev.push(s);
+                    else                  on.push(s);
+                });
+
+                function rg(icon, label, arr) {
+                    if (!arr.length) return '';
+                    return '<div class="segment-label">' +
+                        icon+' '+label+'</div>' +
+                        '<div class="slot-grid">' +
+                        arr.map(function(s) {
+                            var cls = s.isBooked ?
+                                'slot-pill booked' : 'slot-pill free';
+                            var rm = s.isBooked ? '' :
+                                ' <span onclick="removeSlot('+s.id+
+                                ')" style="color:#dc2626;cursor:pointer;' +
+                                'margin-left:4px;font-size:11px">✕</span>';
+                            return '<span class="'+cls+'">'+s.time+
+                                (s.isBooked?
+                                    ' <small>Booked</small>':'')+
+                                rm+'</span>';
+                        }).join('')+'</div>';
+                }
+
+                container.innerHTML =
+                    rg('🌅','Morning',m)   +
+                    rg('☀️','Afternoon',af)+
+                    rg('🌆','Evening',ev)  +
+                    rg('🌙','Overnight',on);
+            });
+    }
+
+    function removeSlot(id) {
+        if (!confirm('Remove this slot?')) return;
+        apiCall('/api/slots/remove/'+id,'DELETE')
+            .then(function(r) {
+                showAlert('alert-slot',r,'alert-success');
+                loadMySlots();
+            });
+    }
+
+    function loadProfile() {
+        apiCall('/api/hospital/profile?email=' +
+                encodeURIComponent(email))
+            .then(function(data) {
+                if (!data) return;
+                document.getElementById('boost-credits').textContent =
+                    data.boostCredits || 0;
+                document.getElementById('boost-tier').textContent =
+                    data.boostTier || 'BASIC';
+                if (data.isVerified) {
+                    document.getElementById('verified-badge')
+                        .style.display = 'block';
+                }
+
+                // Availability button
+                var btn = document.getElementById('avail-btn');
+                if (data.isAvailable === false) {
+                    btn.textContent = '🔴 Unavailable';
+                    btn.className = 'avail-btn not-avail';
+                } else {
+                    btn.textContent = '🟢 Available Now';
+                    btn.className = 'avail-btn is-avail';
+                }
+
+                // Verification banners
+                document.getElementById('banner-pending')
+                    .style.display =
+                        (!data.isApproved) ? 'block' : 'none';
+                document.getElementById('banner-approved')
+                    .style.display =
+                        (data.isApproved)  ? 'block' : 'none';
+            });
+    }
+
+    function toggleAvailability() {
+        apiCall('/api/slots/toggle-availability?email=' +
+                encodeURIComponent(email), 'PUT')
+            .then(function(result) {
+                var btn = document.getElementById('avail-btn');
+                if (result === 'Available') {
+                    btn.textContent = '🟢 Available Now';
+                    btn.className = 'avail-btn is-avail';
+                } else {
+                    btn.textContent = '🔴 Unavailable';
+                    btn.className = 'avail-btn not-avail';
+                }
+            });
+    }
+
+    function submitForReview() {
+        apiCall('/api/slots/submit-profile?email=' +
+                encodeURIComponent(email) +
+                '&registrationNumber=FROM_REGISTRATION',
+                'PUT')
+            .then(function() {
+                alert('Profile submitted for Super Admin review.');
+                loadProfile();
+            });
+    }
+
+    function loadAppointments() {
+        apiCall('/api/hospital/appointments?email=' +
+                encodeURIComponent(email))
+            .then(function(apts) {
+                var body =
+                    document.getElementById('appointments-body');
+                if (!apts || apts.length === 0) {
+                    body.innerHTML =
+                        '<tr><td colspan="10" ' +
+                        'style="text-align:center;color:#888">' +
+                        'No appointments yet</td></tr>';
+                    updateStats([]);
+                    return;
+                }
+                updateStats(apts);
+
+                var active = apts.filter(function(a) {
+                    return a.status !== 'CANCELLED';
+                });
+                active.sort(function(a,b) {
+                    return a.priority - b.priority;
+                });
+
+                if (!active.length) {
+                    body.innerHTML =
+                        '<tr><td colspan="10" ' +
+                        'style="text-align:center;color:#888">' +
+                        'No active appointments</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = active.map(function(a,i) {
+                    var pLbl = a.priority===1?'Emergency':
+                               a.priority===2?'Urgent':'Normal';
+                    var pClr = a.priority===1?'#e74c3c':
+                               a.priority===2?'#f39c12':'#2ecc71';
+                    var oN = a.pet&&a.pet.owner ?
+                        a.pet.owner.name  : '-';
+                    var oP = a.pet&&a.pet.owner ?
+                        a.pet.owner.phone : '-';
+                    var btns = '';
+                    if (a.status === 'PENDING') {
+                        btns =
+                            '<button class="btn btn-success" ' +
+                            'style="padding:4px 8px;font-size:11px;' +
+                            'margin-bottom:3px" ' +
+                            'onclick="updateStatus('+a.id+
+                            ',\'CONFIRMED\')">Accept</button> ' +
+                            '<button class="btn btn-danger" ' +
+                            'style="padding:4px 8px;font-size:11px" ' +
+                            'onclick="updateStatus('+a.id+
+                            ',\'CANCELLED\')">Reject</button>';
+                    } else if (a.status === 'CONFIRMED') {
+                        btns =
+                            '<span style="color:#22c55e;font-size:12px;' +
+                            'font-weight:500">✓ Accepted</span>';
+                    }
+                    return '<tr>' +
+                        '<td style="font-weight:500;color:#3498db">#'+
+                        (i+1)+'</td>' +
+                        '<td>'+(a.pet?a.pet.name:'-')+'</td>' +
+                        '<td>'+oN+'</td><td>'+oP+'</td>' +
+                        '<td>'+a.appointmentDate+'</td>' +
+                        '<td>'+a.appointmentTime+'</td>' +
+                        '<td>'+(a.reason||'-')+'</td>' +
+                        '<td style="font-weight:500;color:'+pClr+'">'+
+                        pLbl+' (P'+a.priority+')</td>' +
+                        '<td><span class="badge badge-'+
+                        a.status.toLowerCase()+'">'+
+                        a.status+'</span></td>' +
+                        '<td>'+btns+'</td>'+
+                    '</tr>';
+                }).join('');
+            });
+    }
+
+    function updateStats(apts) {
+        document.getElementById('stat-total').textContent = apts.length;
+        document.getElementById('stat-pending').textContent =
+            apts.filter(function(a){return a.status==='PENDING';}).length;
+        document.getElementById('stat-confirmed').textContent =
+            apts.filter(function(a){return a.status==='CONFIRMED';}).length;
+    }
+
+    function updateStatus(id, status) {
+        apiCall('/api/hospital/appointments/'+id+
+                '/status?status='+status+
+                '&email='+encodeURIComponent(email), 'PUT')
+            .then(function() {
+                loadAppointments();
+                loadProfile();
+            });
+    }
+</script>
+</body>
+</html>

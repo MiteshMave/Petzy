@@ -7,7 +7,6 @@
     <link rel="icon" href="data:,">
 </head>
 <body>
-
 <nav class="navbar">
     <h1>🐾 PetCare</h1>
     <div class="nav-right">
@@ -15,9 +14,25 @@
         <button class="btn-logout" onclick="logout()">Logout</button>
     </div>
 </nav>
-
 <div class="container">
 
+    <!-- PAWPOINTS WIDGET -->
+    <div class="card" style="background:linear-gradient(135deg,#1a472a,#2d6a4f);color:white;border:none">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+                <div style="font-size:12px;opacity:.8;margin-bottom:4px">Your PawPoints Balance</div>
+                <div style="font-size:36px;font-weight:500" id="paw-points">0</div>
+                <div style="font-size:13px;opacity:.8;margin-top:4px">Tier: <span id="paw-tier" style="font-weight:500">NEW PAW</span></div>
+            </div>
+            <div style="text-align:right">
+                <div style="font-size:12px;opacity:.8;margin-bottom:4px">Points to next tier</div>
+                <div style="font-size:22px;font-weight:500" id="next-tier">100</div>
+                <div style="font-size:12px;opacity:.7;margin-top:4px">Lifetime: <span id="lifetime-pts">0</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- STATS -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-number" id="stat-pets">0</div>
@@ -34,99 +49,127 @@
         <h2>My Pets</h2>
         <div id="alert-pet" class="alert"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
-            <div class="form-group">
-                <label>Pet Name</label>
-                <input type="text" id="pet-name" placeholder="Bruno">
-            </div>
-            <div class="form-group">
-                <label>Species</label>
-                <input type="text" id="pet-species" placeholder="Dog, Cat, Bird...">
-            </div>
-            <div class="form-group">
-                <label>Breed</label>
-                <input type="text" id="pet-breed" placeholder="Labrador">
-            </div>
-            <div class="form-group">
-                <label>Age (years)</label>
-                <input type="number" id="pet-age" placeholder="3">
-            </div>
-            <div class="form-group">
-                <label>Weight (kg)</label>
-                <input type="number" id="pet-weight" placeholder="28.5">
-            </div>
+            <div class="form-group"><label>Pet Name</label><input type="text" id="pet-name" placeholder="Bruno"></div>
+            <div class="form-group"><label>Species</label><input type="text" id="pet-species" placeholder="Dog, Cat..."></div>
+            <div class="form-group"><label>Breed</label><input type="text" id="pet-breed" placeholder="Labrador"></div>
+            <div class="form-group"><label>Age (years)</label><input type="number" id="pet-age" placeholder="3"></div>
+            <div class="form-group"><label>Weight (kg)</label><input type="number" id="pet-weight" placeholder="28.5"></div>
         </div>
         <button class="btn btn-primary" onclick="addPet()">Add Pet</button>
         <div style="margin-top:24px">
             <table>
-                <thead>
-                <tr>
-                    <th>#</th><th>Name</th><th>Species</th>
-                    <th>Breed</th><th>Age</th><th>Weight</th>
-                </tr>
-                </thead>
-                <tbody id="pets-body">
-                <tr><td colspan="6" style="text-align:center;color:#888">Loading...</td></tr>
-                </tbody>
+                <thead><tr><th>#</th><th>Name</th><th>Species</th><th>Breed</th><th>Age</th><th>Weight</th></tr></thead>
+                <tbody id="pets-body"><tr><td colspan="6" style="text-align:center;color:#888">Loading...</td></tr></tbody>
             </table>
         </div>
     </div>
 
-    <!-- BOOK APPOINTMENT -->
+
+    <!-- BOOK WITH VET -->
     <div class="card">
-        <h2>Book Appointment</h2>
-        <div id="alert-apt" class="alert"></div>
+        <h2>Book Appointment — Independent Vet</h2>
+        <p style="font-size:13px;color:#888;margin-bottom:16px">
+            Book with an independent vet. You will receive
+            prescription and health notes after the visit.
+        </p>
+        <div id="alert-vet-apt" class="alert"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+
             <div class="form-group">
                 <label>Select Pet</label>
-                <select id="apt-pet"><option value="">Choose your pet</option></select>
+                <select id="vet-apt-pet">
+                    <option value="">Choose pet</option>
+                </select>
             </div>
+
             <div class="form-group">
                 <label>Select Vet</label>
-                <select id="apt-vet"><option value="">Choose a vet</option></select>
+                <select id="vet-apt-vet" onchange="loadVetSlots()">
+                    <option value="">Choose vet</option>
+                </select>
             </div>
+
             <div class="form-group">
                 <label>Date</label>
-                <input type="date" id="apt-date">
+                <input type="date" id="vet-apt-date"
+                       onchange="loadVetSlots()">
             </div>
-            <div class="form-group">
-                <label>Time</label>
-                <input type="time" id="apt-time">
-            </div>
+
             <div class="form-group">
                 <label>Reason</label>
-                <input type="text" id="apt-reason" placeholder="Regular checkup...">
+                <input type="text" id="vet-apt-reason"
+                       placeholder="Checkup, vaccination...">
             </div>
+
             <div class="form-group">
                 <label>Priority</label>
-                <select id="apt-priority">
+                <select id="vet-apt-priority">
+                    <option value="3">Normal (Priority 3)</option>
+                    <option value="2">Urgent (Priority 2)</option>
+                    <option value="1">Emergency (Priority 1)</option>
+                </select>
+            </div>
+
+            <!-- Hidden time field — filled by slot picker -->
+            <input type="hidden" id="vet-apt-time">
+
+            <!-- Slot picker — spans full width, shows after date selected -->
+            <div style="grid-column:span 2"
+                 id="vet-slot-section">
+                <div id="vet-slot-display"
+                     style="margin-top:4px;min-height:20px">
+                </div>
+            </div>
+
+        </div>
+        <button class="btn btn-success" style="margin-top:12px"
+                onclick="bookWithVet()">
+            Book with Vet (+30 PawPoints)
+        </button>
+    </div>
+
+    <!-- BOOK WITH HOSPITAL -->
+    <div class="card">
+        <h2>Book Appointment — Hospital</h2>
+        <p style="font-size:13px;color:#888;margin-bottom:16px">Book with a registered hospital. The hospital will manage your visit internally.</p>
+        <div id="alert-hosp-apt" class="alert"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div class="form-group"><label>Select Pet</label><select id="hosp-apt-pet"><option value="">Choose pet</option></select></div>
+            <div class="form-group"><label>Select Hospital</label><select id="hosp-apt-hosp" onchange="loadHospitalSlots()"><option value="">Choose hospital</option></select></div>
+            <div class="form-group">
+                <label>Date</label>
+                <input type="date" id="hosp-apt-date"
+                       onchange="loadHospitalSlots()">
+            </div>
+            <div class="form-group">
+                <label>Time (select from slots below)</label>
+                <input type="time" id="hosp-apt-time">
+            </div>
+            <div id="hosp-time-slots" style="grid-column:span 2"></div>
+            <div class="form-group"><label>Reason</label><input type="text" id="hosp-apt-reason" placeholder="Consultation, surgery..."></div>
+            <div class="form-group"><label>Priority</label>
+                <select id="hosp-apt-priority">
                     <option value="3">Normal (Priority 3)</option>
                     <option value="2">Urgent (Priority 2)</option>
                     <option value="1">Emergency (Priority 1)</option>
                 </select>
             </div>
         </div>
-        <button class="btn btn-success" onclick="bookAppointment()">Book Appointment</button>
+        <button class="btn btn-primary" onclick="bookWithHospital()">Book with Hospital (+30 PawPoints)</button>
     </div>
 
     <!-- MY APPOINTMENTS -->
     <div class="card">
         <h2>My Appointments</h2>
         <table>
-            <thead>
-            <tr>
-                <th>#</th><th>Pet</th><th>Vet</th><th>Date</th>
-                <th>Time</th><th>Reason</th><th>Priority</th><th>Status</th>
-            </tr>
-            </thead>
-            <tbody id="appointments-body">
-            <tr><td colspan="8" style="text-align:center;color:#888">Loading...</td></tr>
-            </tbody>
+            <thead><tr><th>#</th><th>Pet</th><th>Provider</th><th>Type</th><th>Date</th><th>Time</th><th>Reason</th><th>Priority</th><th>Status</th><th>Prescription</th></tr></thead>
+            <tbody id="appointments-body"><tr><td colspan="10" style="text-align:center;color:#888">Loading...</td></tr></tbody>
         </table>
     </div>
 
     <!-- HEALTH RECORDS -->
     <div class="card">
-        <h2>My Pet's Health Records</h2>
+        <h2>My Pet's Health Records (Vet Appointments Only)</h2>
         <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
             <select id="health-pet-select" style="padding:8px 12px;border:1px solid #ddd;border-radius:6px;font-size:14px">
                 <option value="">Select a pet</option>
@@ -134,15 +177,8 @@
             <button class="btn btn-primary" onclick="loadHealthRecords()">View Records</button>
         </div>
         <table>
-            <thead>
-            <tr>
-                <th>#</th><th>Visit Date</th><th>Vet</th><th>Diagnosis</th>
-                <th>Treatment</th><th>Medicines</th><th>Notes</th>
-            </tr>
-            </thead>
-            <tbody id="health-body">
-            <tr><td colspan="7" style="text-align:center;color:#888">Select a pet to view records</td></tr>
-            </tbody>
+            <thead><tr><th>#</th><th>Date</th><th>Vet</th><th>Diagnosis</th><th>Treatment</th><th>Medicines</th><th>Notes</th></tr></thead>
+            <tbody id="health-body"><tr><td colspan="7" style="text-align:center;color:#888">Select a pet to view records</td></tr></tbody>
         </table>
     </div>
 
@@ -154,58 +190,258 @@
     document.getElementById('nav-email').textContent = email;
 
     window.onload = function() {
+        loadPawPoints();
         loadPets();
         loadVets();
+        loadHospitals();
         loadAppointments();
     };
 
+    function loadPawPoints() {
+        apiCall('/api/auth/me?email=' + encodeURIComponent(email))
+            .then(function(user) {
+                if (!user) return;
+                document.getElementById('paw-points').textContent =
+                    user.pawPoints || 0;
+                document.getElementById('paw-tier').textContent =
+                    (user.pawTier || 'NEW_PAW').toString()
+                        .replace(/_/g, ' ');
+                document.getElementById('next-tier').textContent =
+                    getNextTierPoints(user.totalLifetimePoints || 0);
+                document.getElementById('lifetime-pts').textContent =
+                    user.totalLifetimePoints || 0;
+            });
+    }
+
+    function getNextTierPoints(current) {
+        if (current < 200)  return 200  - current;
+        if (current < 600)  return 600  - current;
+        if (current < 1500) return 1500 - current;
+        if (current < 3000) return 3000 - current;
+        return 0;
+    }
+
     function loadPets() {
-        apiCall('/api/pets/my?email=' + email)
+        apiCall('/api/pets/my?email=' + encodeURIComponent(email))
             .then(function(pets) {
-                var body   = document.getElementById('pets-body');
-                var select = document.getElementById('apt-pet');
-                var healthSelect = document.getElementById('health-pet-select');
+                var body = document.getElementById('pets-body');
+                var vetPet  = document.getElementById('vet-apt-pet');
+                var hospPet = document.getElementById('hosp-apt-pet');
+                var healthSel = document.getElementById('health-pet-select');
 
                 if (!pets || pets.length === 0) {
-                    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#888">No pets added yet</td></tr>';
+                    body.innerHTML =
+                        '<tr><td colspan="6" ' +
+                        'style="text-align:center;color:#888">' +
+                        'No pets added yet</td></tr>';
                     return;
                 }
-
                 body.innerHTML = pets.map(function(p, i) {
-                    return '<tr>' +
-                        '<td>' + (i+1) + '</td>' +
-                        '<td>' + p.name + '</td>' +
-                        '<td>' + (p.species || '-') + '</td>' +
-                        '<td>' + (p.breed   || '-') + '</td>' +
-                        '<td>' + (p.age     || '-') + '</td>' +
-                        '<td>' + (p.weight  || '-') + ' kg</td>' +
-                    '</tr>';
+                    return '<tr><td>'+(i+1)+'</td><td>'+p.name+
+                        '</td><td>'+(p.species||'-')+'</td><td>'+
+                        (p.breed||'-')+'</td><td>'+(p.age||'-')+
+                        '</td><td>'+(p.weight||'-')+' kg</td></tr>';
                 }).join('');
 
-                select.innerHTML = '<option value="">Choose your pet</option>' +
+                var petOpts = '<option value="">Choose pet</option>' +
                     pets.map(function(p) {
-                        return '<option value="' + p.id + '">' + p.name + '</option>';
+                        return '<option value="'+p.id+'">' +
+                            p.name+'</option>';
                     }).join('');
 
-                healthSelect.innerHTML = '<option value="">Select a pet</option>' +
+                vetPet.innerHTML  = petOpts;
+                hospPet.innerHTML = petOpts;
+                healthSel.innerHTML =
+                    '<option value="">Select a pet</option>' +
                     pets.map(function(p) {
-                        return '<option value="' + p.id + '">' + p.name + '</option>';
+                        return '<option value="'+p.id+'">'+
+                            p.name+'</option>';
                     }).join('');
 
-                document.getElementById('stat-pets').textContent = pets.length;
+                document.getElementById('stat-pets').textContent =
+                    pets.length;
             });
     }
 
     function loadVets() {
-        apiCall('/api/admin/users')
-            .then(function(users) {
-                var vets   = users.filter(function(u) { return u.role === 'VET'; });
-                var select = document.getElementById('apt-vet');
-                select.innerHTML = '<option value="">Choose a vet</option>' +
+        apiCall('/api/slots/vets')
+            .then(function(vets) {
+                var select = document.getElementById('vet-apt-vet');
+                if (!vets || vets.length === 0) {
+                    select.innerHTML =
+                        '<option value="">No vets registered yet</option>';
+                    return;
+                }
+                select.innerHTML =
+                    '<option value="">Choose vet</option>' +
                     vets.map(function(v) {
-                        return '<option value="' + v.id + '">Dr. ' + v.name + '</option>';
+                        var avail = v.isAvailable ?
+                            '🟢 Available' : '🔴 Unavailable';
+                        var verified = v.isApproved ? ' ✓' : '';
+                        var label = 'Dr. ' + v.name + verified +
+                            (v.specialization ?
+                                ' (' + v.specialization + ')' : '') +
+                            ' — ' + avail;
+                        return '<option value="' + v.id + '" ' +
+                            (v.isAvailable ? '' : 'style="color:#999"') +
+                            '>' + label + '</option>';
                     }).join('');
             });
+    }
+
+    function loadHospitals() {
+        apiCall('/api/slots/hospitals')
+            .then(function(hospitals) {
+                var select = document.getElementById('hosp-apt-hosp');
+                if (!hospitals || hospitals.length === 0) {
+                    select.innerHTML =
+                        '<option value="">No hospitals registered yet</option>';
+                    return;
+                }
+                select.innerHTML =
+                    '<option value="">Choose hospital</option>' +
+                    hospitals.map(function(h) {
+                        var avail = h.isAvailable ?
+                            '🟢 Available' : '🔴 Unavailable';
+                        var label = h.name +
+                            (h.isVerified ? ' ✓ Verified' : '') +
+                            ' — ' + avail;
+                        return '<option value="' + h.id + '" ' +
+                            (h.isAvailable ? '' : 'style="color:#999"') +
+                            '>' + label + '</option>';
+                    }).join('');
+            });
+    }
+
+    // Load available time slots when vet + date are selected
+function loadVetSlots() {
+    var vetId = document.getElementById('vet-apt-vet').value;
+    var date  = document.getElementById('vet-apt-date').value;
+    var sec   = document.getElementById('vet-slot-section');
+    var disp  = document.getElementById('vet-slot-display');
+    document.getElementById('vet-apt-time').value = '';
+
+    if (!vetId || !date) {
+        sec.style.display = 'none';
+        return;
+    }
+    sec.style.display = 'block';
+    disp.innerHTML =
+        '<span style="color:#888;font-size:13px">Loading slots...</span>';
+
+    apiCall('/api/slots/available?providerId=' +
+            vetId + '&date=' + date)
+        .then(function(data) {
+            if (!data || !data.available) {
+                disp.innerHTML =
+                    '<p style="color:#ef4444;font-size:13px;margin:4px 0">' +
+                    '🚫 ' + (data ? data.reason :
+                        'Provider unavailable') + '</p>';
+                return;
+            }
+            if (!data.slotsExist) {
+                disp.innerHTML =
+                    '<p style="color:#f59e0b;font-size:13px;margin:4px 0">' +
+                    '⚠️ No slots available for this date. ' +
+                    'Try another date.</p>';
+                return;
+            }
+
+            function renderGroup(icon, label, slots) {
+                if (!slots || slots.length === 0) return '';
+                return '<div style="margin-bottom:10px">' +
+                    '<div style="font-size:11px;font-weight:600;' +
+                    'color:#64748b;text-transform:uppercase;' +
+                    'letter-spacing:.05em;margin-bottom:5px">' +
+                    icon + ' ' + label + '</div>' +
+                    '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
+                    slots.map(function(s) {
+                        return '<button type="button" ' +
+                            'onclick="pickVetSlot(\'' + s.time +
+                            '\',this)" ' +
+                            'style="padding:6px 14px;border-radius:' +
+                            '16px;border:1.5px solid #bae6fd;' +
+                            'background:#f0f9ff;color:#0369a1;' +
+                            'font-size:13px;cursor:pointer;' +
+                            'transition:all .15s">' +
+                            s.time + '</button>';
+                    }).join('') +
+                    '</div></div>';
+            }
+
+            disp.innerHTML =
+                renderGroup('🌅','Morning',   data.morning)   +
+                renderGroup('☀️','Afternoon', data.afternoon) +
+                renderGroup('🌆','Evening',   data.evening)   +
+                renderGroup('🌙','Overnight', data.overnight);
+
+            if (!disp.innerHTML.trim()) {
+                disp.innerHTML =
+                    '<p style="color:#94a3b8;font-size:13px">' +
+                    'No available slots</p>';
+            }
+        });
+}
+
+function pickVetSlot(time, btn) {
+    document.getElementById('vet-apt-time').value = time;
+    // Highlight selected
+    var allBtns = document.querySelectorAll(
+        '#vet-slot-display button');
+    allBtns.forEach(function(b) {
+        b.style.background    = '#f0f9ff';
+        b.style.color         = '#0369a1';
+        b.style.borderColor   = '#bae6fd';
+        b.style.fontWeight    = '';
+    });
+    btn.style.background  = '#0369a1';
+    btn.style.color       = 'white';
+    btn.style.borderColor = '#0369a1';
+    btn.style.fontWeight  = '600';
+}
+
+    function loadHospitalSlots() {
+        var hospId = document.getElementById('hosp-apt-hosp').value;
+        var date   = document.getElementById('hosp-apt-date').value;
+        var container = document.getElementById('hosp-time-slots');
+
+        if (!hospId || !date) { container.innerHTML = ''; return; }
+
+        apiCall('/api/slots/available?providerId=' +
+                hospId + '&date=' + date)
+            .then(function(slots) {
+                if (!slots || slots.length === 0) {
+                    container.innerHTML =
+                        '<p style="color:#e74c3c;font-size:13px;margin:8px 0">' +
+                        'No available slots for this date.</p>';
+                    return;
+                }
+                container.innerHTML =
+                    '<p style="font-size:13px;color:#555;' +
+                    'margin:8px 0 6px">Available slots — click to select:</p>' +
+                    slots.map(function(s) {
+                        return '<span class="slot-chip" ' +
+                            'onclick="selectHospSlot(\'' + s.time + '\')">' +
+                            s.time + '</span>';
+                    }).join('');
+            });
+    }
+
+    function selectSlot(time) {
+        document.getElementById('vet-apt-time').value = time;
+        // highlight selected
+        var chips = document.querySelectorAll('#vet-time-slots .slot-chip');
+        chips.forEach(function(c) { c.style.background = ''; c.style.color = ''; });
+        event.target.style.background = '#0369a1';
+        event.target.style.color = 'white';
+    }
+
+    function selectHospSlot(time) {
+        document.getElementById('hosp-apt-time').value = time;
+        var chips = document.querySelectorAll('#hosp-time-slots .slot-chip');
+        chips.forEach(function(c) { c.style.background = ''; c.style.color = ''; });
+        event.target.style.background = '#0369a1';
+        event.target.style.color = 'white';
     }
 
     function addPet() {
@@ -216,115 +452,185 @@
         var weight  = document.getElementById('pet-weight').value;
 
         if (!name || !species) {
-            showAlert('alert-pet', 'Pet name and species are required', 'alert-error');
+            showAlert('alert-pet',
+                'Pet name and species are required', 'alert-error');
             return;
         }
-
-        apiCall('/api/pets/add?email=' + email, 'POST',
-            { name: name, species: species, breed: breed, age: age, weight: weight })
+        apiCall('/api/pets/add?email=' + encodeURIComponent(email),
+                'POST',
+                { name:name, species:species, breed:breed,
+                  age:age, weight:weight })
             .then(function(result) {
                 if (result && result.indexOf('successfully') !== -1) {
-                    showAlert('alert-pet', 'Pet added successfully', 'alert-success');
-                    document.getElementById('pet-name').value    = '';
-                    document.getElementById('pet-species').value = '';
-                    document.getElementById('pet-breed').value   = '';
-                    document.getElementById('pet-age').value     = '';
-                    document.getElementById('pet-weight').value  = '';
+                    showAlert('alert-pet', 'Pet added!', 'alert-success');
+                    ['pet-name','pet-species','pet-breed',
+                     'pet-age','pet-weight'].forEach(function(id) {
+                        document.getElementById(id).value = '';
+                    });
                     loadPets();
                 } else {
-                    showAlert('alert-pet', result || 'Failed to add pet', 'alert-error');
+                    showAlert('alert-pet',
+                        result || 'Failed', 'alert-error');
                 }
             });
     }
 
-    function bookAppointment() {
-        var petId    = document.getElementById('apt-pet').value;
-        var vetId    = document.getElementById('apt-vet').value;
-        var date     = document.getElementById('apt-date').value;
-        var time     = document.getElementById('apt-time').value;
-        var reason   = document.getElementById('apt-reason').value.trim();
-        var priority = document.getElementById('apt-priority').value;
+    function bookWithVet() {
+        var petId    = document.getElementById('vet-apt-pet').value;
+        var vetId    = document.getElementById('vet-apt-vet').value;
+        var date     = document.getElementById('vet-apt-date').value;
+        var time     = document.getElementById('vet-apt-time').value;
+        var reason   = document.getElementById('vet-apt-reason').value.trim();
+        var priority = document.getElementById('vet-apt-priority').value;
 
         if (!petId || !vetId || !date || !time) {
-            showAlert('alert-apt', 'Please fill all required fields', 'alert-error');
+            showAlert('alert-vet-apt',
+                'Please fill all fields including time slot',
+                'alert-error');
             return;
         }
-
         apiCall('/api/appointments/book', 'POST', {
-            petId:           parseInt(petId),
-            vetId:           parseInt(vetId),
+            petId: parseInt(petId),
+            providerId: parseInt(vetId),
+            providerType: 'VET',
             appointmentDate: date,
             appointmentTime: time + ':00',
-            reason:          reason,
-            priority:        parseInt(priority)
+            reason: reason,
+            priority: parseInt(priority)
         }).then(function(result) {
-            if (result && result.indexOf('successfully') !== -1) {
-                showAlert('alert-apt', 'Appointment booked successfully', 'alert-success');
+            if (result && typeof result === 'string' &&
+                result.indexOf('successfully') !== -1) {
+                showAlert('alert-vet-apt',
+                    result, 'alert-success');
+                // CLEAR FORM after success
+                document.getElementById('vet-apt-pet').value      = '';
+                document.getElementById('vet-apt-vet').value      = '';
+                document.getElementById('vet-apt-date').value     = '';
+                document.getElementById('vet-apt-time').value     = '';
+                document.getElementById('vet-apt-reason').value   = '';
+                document.getElementById('vet-apt-priority').value = '3';
+                document.getElementById('vet-time-slots').innerHTML = '';
                 loadAppointments();
+                loadPawPoints();
             } else {
-                showAlert('alert-apt', result || 'Booking failed', 'alert-error');
+                showAlert('alert-vet-apt',
+                    typeof result === 'string' ?
+                    result : 'Booking failed', 'alert-error');
+            }
+        });
+    }
+
+    function bookWithHospital() {
+        var petId    = document.getElementById('hosp-apt-pet').value;
+        var hospId   = document.getElementById('hosp-apt-hosp').value;
+        var date     = document.getElementById('hosp-apt-date').value;
+        var time     = document.getElementById('hosp-apt-time').value;
+        var reason   = document.getElementById('hosp-apt-reason').value.trim();
+        var priority = document.getElementById('hosp-apt-priority').value;
+
+        if (!petId || !hospId || !date || !time) {
+            showAlert('alert-hosp-apt',
+                'Please fill all fields including time slot',
+                'alert-error');
+            return;
+        }
+        apiCall('/api/appointments/book', 'POST', {
+            petId: parseInt(petId),
+            providerId: parseInt(hospId),
+            providerType: 'HOSPITAL',
+            appointmentDate: date,
+            appointmentTime: time + ':00',
+            reason: reason,
+            priority: parseInt(priority)
+        }).then(function(result) {
+            if (result && typeof result === 'string' &&
+                result.indexOf('successfully') !== -1) {
+                showAlert('alert-hosp-apt', result, 'alert-success');
+                // CLEAR FORM after success
+                document.getElementById('hosp-apt-pet').value      = '';
+                document.getElementById('hosp-apt-hosp').value     = '';
+                document.getElementById('hosp-apt-date').value     = '';
+                document.getElementById('hosp-apt-time').value     = '';
+                document.getElementById('hosp-apt-reason').value   = '';
+                document.getElementById('hosp-apt-priority').value = '3';
+                document.getElementById('hosp-time-slots').innerHTML = '';
+                loadAppointments();
+                loadPawPoints();
+            } else {
+                showAlert('alert-hosp-apt',
+                    typeof result === 'string' ?
+                    result : 'Booking failed', 'alert-error');
             }
         });
     }
 
     function loadAppointments() {
-        apiCall('/api/appointments/my?email=' + email)
+        apiCall('/api/appointments/my?email=' + encodeURIComponent(email))
             .then(function(apts) {
                 var body = document.getElementById('appointments-body');
-
                 if (!apts || apts.length === 0) {
-                    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#888">No appointments yet</td></tr>';
+                    body.innerHTML =
+                        '<tr><td colspan="10" ' +
+                        'style="text-align:center;color:#888">' +
+                        'No appointments yet</td></tr>';
                     return;
                 }
-
                 body.innerHTML = apts.map(function(a, i) {
+                    var provider = a.providerType === 'VET' ?
+                        (a.vet ? 'Dr. ' + a.vet.name : '-') :
+                        (a.hospital ? a.hospital.name : '-');
                     return '<tr>' +
-                        '<td>' + (i+1) + '</td>' +
-                        '<td>' + a.pet.name + '</td>' +
-                        '<td>' + a.vet.name + '</td>' +
-                        '<td>' + a.appointmentDate + '</td>' +
-                        '<td>' + a.appointmentTime + '</td>' +
-                        '<td>' + (a.reason || '-') + '</td>' +
-                        '<td class="priority-' + a.priority + '">P' + a.priority + '</td>' +
-                        '<td><span class="badge badge-' + a.status.toLowerCase() + '">' + a.status + '</span></td>' +
+                        '<td>'+(i+1)+'</td>' +
+                        '<td>'+a.pet.name+'</td>' +
+                        '<td>'+provider+'</td>' +
+                        '<td><span class="badge" style="background:' +
+                        (a.providerType==='VET'?'#EEEDFE':'#E1F5EE') +
+                        ';color:' +
+                        (a.providerType==='VET'?'#3C3489':'#085041') +
+                        '">'+a.providerType+'</span></td>' +
+                        '<td>'+a.appointmentDate+'</td>' +
+                        '<td>'+a.appointmentTime+'</td>' +
+                        '<td>'+(a.reason||'-')+'</td>' +
+                        '<td class="priority-'+a.priority+'">P' +
+                        a.priority+'</td>' +
+                        '<td><span class="badge badge-' +
+                        a.status.toLowerCase()+'">' +
+                        a.status+'</span></td>' +
+                        '<td style="max-width:150px;font-size:12px">' +
+                        (a.prescriptionNote||'—')+'</td>' +
                     '</tr>';
                 }).join('');
-
-                document.getElementById('stat-appointments').textContent = apts.length;
+                document.getElementById('stat-appointments').textContent =
+                    apts.length;
             });
     }
 
     function loadHealthRecords() {
         var petId = document.getElementById('health-pet-select').value;
-
-        if (!petId) {
-            alert('Please select a pet first');
-            return;
-        }
-
+        if (!petId) { alert('Please select a pet first'); return; }
         apiCall('/api/health-records/pet/' + petId)
             .then(function(records) {
                 var body = document.getElementById('health-body');
-
                 if (!records || records.length === 0) {
-                    body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888">No health records found for this pet</td></tr>';
+                    body.innerHTML =
+                        '<tr><td colspan="7" ' +
+                        'style="text-align:center;color:#888">' +
+                        'No health records found</td></tr>';
                     return;
                 }
-
                 body.innerHTML = records.map(function(r, i) {
                     return '<tr>' +
-                        '<td>' + (i+1) + '</td>' +
-                        '<td>' + r.visitDate + '</td>' +
-                        '<td>' + r.vet.name + '</td>' +
-                        '<td>' + (r.diagnosis || '-') + '</td>' +
-                        '<td>' + (r.treatment || '-') + '</td>' +
-                        '<td>' + (r.medicines || '-') + '</td>' +
-                        '<td>' + (r.notes     || '-') + '</td>' +
+                        '<td>'+(i+1)+'</td>' +
+                        '<td>'+r.visitDate+'</td>' +
+                        '<td>'+r.vet.name+'</td>' +
+                        '<td>'+(r.diagnosis||'-')+'</td>' +
+                        '<td>'+(r.treatment||'-')+'</td>' +
+                        '<td>'+(r.medicines||'-')+'</td>' +
+                        '<td>'+(r.notes||'-')+'</td>' +
                     '</tr>';
                 }).join('');
             });
     }
 </script>
-
 </body>
 </html>

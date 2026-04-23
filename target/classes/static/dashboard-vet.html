@@ -3,7 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <title>PetCare — Vet Dashboard</title>
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:,">
+    <style>
+        .avail-btn {
+            padding: 8px 20px; border: none;
+            border-radius: 20px; font-size: 13px;
+            font-weight: 500; cursor: pointer;
+        }
+        .is-avail   { background:#22c55e; color:white; }
+        .not-avail  { background:#ef4444; color:white; }
+
+        .slot-grid  { display:flex; flex-wrap:wrap; gap:8px;
+                      margin-top:8px; }
+        .slot-pill  {
+            padding: 6px 14px; border-radius: 20px;
+            font-size: 13px; cursor: pointer;
+            border: 1.5px solid #cbd5e1;
+            background: white; transition: all .15s;
+        }
+        .slot-pill:hover  { background:#0369a1; color:white;
+                            border-color:#0369a1; }
+        .slot-pill.booked { background:#fee2e2; color:#dc2626;
+                            border-color:#fca5a5;
+                            cursor:default; text-decoration:line-through; }
+        .slot-pill.free   { background:#f0fdf4; color:#16a34a;
+                            border-color:#86efac; }
+
+        .segment-label {
+            font-size:12px; font-weight:600; color:#64748b;
+            text-transform:uppercase; letter-spacing:.05em;
+            margin: 10px 0 4px;
+        }
+
+        .status-card {
+            border-radius:10px; padding:14px 18px;
+            margin-bottom:16px; font-size:14px;
+        }
+        .status-pending  { background:#fef3c7;
+                           border:1px solid #f59e0b; }
+        .status-approved { background:#f0fdf4;
+                           border:1px solid #22c55e; }
+        .status-blocked  { background:#fee2e2;
+                           border:1px solid #ef4444; }
+
+        .predefined-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px; margin: 10px 0;
+        }
+        .pre-slot {
+            padding: 8px 0; text-align: center;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 8px; font-size: 13px;
+            cursor: pointer; transition: all .15s;
+            background: white;
+        }
+        .pre-slot:hover   { border-color:#3b82f6;
+                            background:#eff6ff; color:#1d4ed8; }
+        .pre-slot.selected{ border-color:#16a34a;
+                            background:#f0fdf4; color:#15803d;
+                            font-weight:500; }
+    </style>
 </head>
 <body>
 
@@ -17,10 +78,76 @@
 
 <div class="container">
 
+    <!-- PAWPOINTS WIDGET -->
+    <div class="card" style="background:linear-gradient(
+            135deg,#1a472a,#2d6a4f);color:white;border:none">
+        <div style="display:flex;justify-content:space-between;
+                    align-items:center;flex-wrap:wrap;gap:12px">
+            <div>
+                <div style="font-size:12px;opacity:.8;
+                            margin-bottom:4px">
+                    Your PawPoints Balance</div>
+                <div style="font-size:36px;font-weight:500"
+                     id="paw-points">0</div>
+                <div style="font-size:13px;opacity:.8;margin-top:4px">
+                    Tier: <span id="paw-tier"
+                                style="font-weight:500">NEW PAW</span>
+                </div>
+            </div>
+            <div style="text-align:right">
+                <button id="avail-btn"
+                        class="avail-btn is-avail"
+                        onclick="toggleAvailability()">
+                    🟢 Available Now
+                </button>
+                <div style="font-size:11px;opacity:.7;margin-top:8px">
+                    +25 pts per prescription · +15 pts per confirm
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VERIFICATION STATUS BANNER -->
+    <div id="banner-pending" class="status-card status-pending"
+         style="display:none">
+        <strong>⚠️ Profile Pending Verification</strong><br>
+        <span style="font-size:13px">Submit your registration
+        number. Super Admin will approve your profile.
+        Until approved you cannot receive or confirm
+        appointments.</span>
+        <div style="display:flex;gap:8px;margin-top:10px;
+                    align-items:center;flex-wrap:wrap">
+            <input type="text" id="reg-input"
+                   placeholder="e.g. VET-REG-2024-001"
+                   style="padding:7px 12px;border:1.5px solid
+                #f59e0b;border-radius:6px;font-size:13px;
+                width:260px">
+            <button class="btn btn-primary"
+                    style="padding:7px 16px;font-size:13px"
+                    onclick="submitProfile()">
+                Submit for Review
+            </button>
+        </div>
+    </div>
+
+    <div id="banner-approved" class="status-card status-approved"
+         style="display:none">
+        ✅ <strong>Profile Verified</strong> — You are approved
+        by PetCare Admin. You can receive and confirm appointments.
+    </div>
+
+    <div id="banner-blocked" class="status-card status-blocked"
+         style="display:none">
+        🚫 <strong>Account not verified.</strong>
+        You cannot confirm appointments until your profile
+        is approved by Super Admin.
+    </div>
+
+    <!-- STATS -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-number" id="stat-total">0</div>
-            <div class="stat-label">Total Appointments</div>
+            <div class="stat-label">Total</div>
         </div>
         <div class="stat-card">
             <div class="stat-number" id="stat-pending">0</div>
@@ -30,201 +157,677 @@
             <div class="stat-number" id="stat-confirmed">0</div>
             <div class="stat-label">Confirmed</div>
         </div>
+        <div class="stat-card">
+            <div class="stat-number" id="stat-done">0</div>
+            <div class="stat-label">Completed</div>
+        </div>
     </div>
 
-    <!-- MY APPOINTMENTS -->
+    <!-- SLOT MANAGER -->
     <div class="card">
-        <h2>My Appointments</h2>
-        <table>
-            <thead>
-            <tr>
-                <th>#</th>
-                <th>Pet</th>
-                <th>Owner</th>
-                <th>Date</th>
-                <th>Time</th>
-                <th>Reason</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Action</th>
-            </tr>
-            </thead>
-            <tbody id="appointments-body">
-            <tr><td colspan="9" style="text-align:center;color:#888">Loading...</td></tr>
-            </tbody>
-        </table>
-    </div>
+        <h2>📅 Manage Your Time Slots</h2>
+        <p style="font-size:13px;color:#888;margin-bottom:16px">
+            Define your available slots for a date.
+            Patients can only book from these slots.
+        </p>
+        <div id="alert-slot" class="alert"></div>
 
-    <!-- ADD HEALTH RECORD -->
-    <div class="card">
-        <h2>Add Health Record</h2>
-        <div id="alert-record" class="alert"></div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
-            <div class="form-group">
-                <label>Pet ID</label>
-                <input type="number" id="rec-petid" placeholder="Enter pet ID">
-            </div>
-            <div class="form-group">
-                <label>Visit Date</label>
-                <input type="date" id="rec-date">
-            </div>
-            <div class="form-group">
-                <label>Diagnosis</label>
-                <input type="text" id="rec-diagnosis" placeholder="e.g. Mild fever">
-            </div>
-            <div class="form-group">
-                <label>Treatment</label>
-                <input type="text" id="rec-treatment" placeholder="e.g. IV fluids">
-            </div>
-            <div class="form-group">
-                <label>Medicines</label>
-                <input type="text" id="rec-medicines" placeholder="e.g. Paracetamol 250mg">
-            </div>
-            <div class="form-group">
-                <label>Notes</label>
-                <input type="text" id="rec-notes" placeholder="Follow up in 3 days">
+        <!-- Date selector -->
+        <div style="display:flex;gap:12px;align-items:flex-end;
+                    flex-wrap:wrap;margin-bottom:20px">
+            <div class="form-group" style="margin:0">
+                <label>Select Date</label>
+                <input type="date" id="mgr-date"
+                       onchange="loadMySlots()"
+                       style="padding:8px 12px;border:1px solid #ddd;
+                    border-radius:6px;font-size:14px">
             </div>
         </div>
-        <button class="btn btn-success" onclick="addHealthRecord()">Save Health Record</button>
+
+        <!-- Predefined quick-add slots -->
+        <div style="margin-bottom:16px">
+            <div class="segment-label">🌅 Quick Add —
+                Morning (8 AM – 12 PM)</div>
+            <div class="predefined-grid" id="pre-morning"></div>
+
+            <div class="segment-label">☀️ Quick Add —
+                Afternoon (12 PM – 5 PM)</div>
+            <div class="predefined-grid" id="pre-afternoon"></div>
+
+            <div class="segment-label">🌆 Quick Add —
+                Evening (5 PM – 9 PM)</div>
+            <div class="predefined-grid" id="pre-evening"></div>
+
+            <div style="display:flex;gap:10px;margin-top:14px;
+                        flex-wrap:wrap">
+                <button class="btn btn-success"
+                        onclick="addSelectedSlots()">
+                    + Add Selected Slots
+                </button>
+                <button class="btn btn-warning"
+                        onclick="clearSelection()"
+                        style="font-size:13px">
+                    Clear Selection
+                </button>
+            </div>
+        </div>
+
+        <!-- Manual single slot add -->
+        <div style="border-top:1px solid #f1f5f9;
+                    padding-top:16px;margin-top:4px">
+            <div class="segment-label">✏️ Add Custom Time</div>
+            <div style="display:flex;gap:10px;align-items:center;
+                        flex-wrap:wrap;margin-top:8px">
+                <input type="time" id="manual-time"
+                       style="padding:8px 12px;border:1px solid #ddd;
+                    border-radius:6px;font-size:14px">
+                <button class="btn btn-primary"
+                        onclick="addManualSlot()">
+                    Add This Slot
+                </button>
+            </div>
+        </div>
+
+        <!-- Current slots for selected date -->
+        <div style="margin-top:20px;border-top:1px solid #f1f5f9;
+                    padding-top:16px">
+            <div class="segment-label">
+                Current Slots for Selected Date
+            </div>
+            <div id="my-slots-display"
+                 style="color:#94a3b8;font-size:13px;margin-top:8px">
+                Select a date above to view slots
+            </div>
+        </div>
+    </div>
+
+    <!-- APPOINTMENTS -->
+    <div class="card">
+        <h2>My Appointments — Priority Order</h2>
+        <p style="font-size:13px;color:#888;margin-bottom:16px">
+            Emergency (P1) first. Completed appointments
+            (with prescription) are removed automatically.
+        </p>
+        <div style="overflow-x:auto">
+            <table>
+                <thead><tr>
+                    <th>#</th><th>Pet</th><th>Owner</th>
+                    <th>Phone</th><th>Date</th><th>Time</th>
+                    <th>Reason</th><th>Priority</th>
+                    <th>Status</th><th>Action</th>
+                </tr></thead>
+                <tbody id="appointments-body">
+                <tr><td colspan="10"
+                        style="text-align:center;color:#888">
+                    Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- ADD HEALTH RECORD (hidden until triggered) -->
+    <div class="card" id="record-form-card"
+         style="display:none;border:1.5px solid #2ecc71">
+        <h2>Add Health Record</h2>
+        <div id="alert-record" class="alert"></div>
+        <div style="background:#f0fdf4;border:1px solid #86efac;
+            border-radius:8px;padding:10px 16px;
+            margin-bottom:16px;font-size:13px">
+            Pet: <strong id="sel-pet">—</strong> |
+            Owner: <strong id="sel-owner">—</strong> |
+            Phone: <span id="sel-phone">—</span>
+        </div>
+        <input type="hidden" id="rec-apt-id">
+        <input type="hidden" id="rec-pet-id">
+        <div style="display:grid;grid-template-columns:1fr 1fr;
+                    gap:12px">
+            <div class="form-group"><label>Visit Date</label>
+                <input type="date" id="rec-date"></div>
+            <div class="form-group"><label>Diagnosis</label>
+                <input type="text" id="rec-diag"
+                       placeholder="e.g. Mild fever"></div>
+            <div class="form-group"><label>Treatment</label>
+                <input type="text" id="rec-treat"
+                       placeholder="e.g. IV fluids"></div>
+            <div class="form-group"><label>Medicines</label>
+                <input type="text" id="rec-med"
+                       placeholder="e.g. Paracetamol 250mg"></div>
+            <div class="form-group">
+                <label>Prescription Note</label>
+                <input type="text" id="rec-presc"
+                       placeholder="Instructions for owner"></div>
+            <div class="form-group">
+                <label>Additional Notes</label>
+                <input type="text" id="rec-notes"
+                       placeholder="Follow up in 3 days"></div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:8px">
+            <button class="btn btn-success"
+                    onclick="saveRecord()">Save Record</button>
+            <button class="btn btn-danger"
+                    onclick="cancelRecord()">Cancel</button>
+        </div>
     </div>
 
     <!-- VIEW HEALTH RECORDS -->
     <div class="card">
-        <h2>View Health Records by Pet</h2>
-        <div style="display:flex;gap:12px;align-items:center;margin-bottom:16px">
-            <input type="number" id="search-petid" placeholder="Enter Pet ID" style="width:180px;padding:8px 12px;border:1px solid #ddd;border-radius:6px">
-            <button class="btn btn-primary" onclick="loadHealthRecords()">Search</button>
+        <h2>Completed Health Records</h2>
+        <div style="display:flex;gap:12px;margin-bottom:16px;
+                    flex-wrap:wrap">
+            <input type="number" id="search-pid"
+                   placeholder="Filter by Pet ID"
+                   style="padding:8px 12px;border:1px solid #ddd;
+                border-radius:6px;font-size:14px;width:180px">
+            <button class="btn btn-primary"
+                    onclick="searchRecords()">Search</button>
+            <button class="btn btn-warning"
+                    onclick="loadAllRecords()">View All</button>
         </div>
-        <table>
-            <thead>
-            <tr>
-                <th>#</th>
-                <th>Pet</th>
-                <th>Date</th>
-                <th>Diagnosis</th>
-                <th>Treatment</th>
-                <th>Medicines</th>
-                <th>Notes</th>
-            </tr>
-            </thead>
-            <tbody id="records-body">
-            <tr><td colspan="7" style="text-align:center;color:#888">Enter a Pet ID and search</td></tr>
-            </tbody>
-        </table>
+        <div style="overflow-x:auto">
+            <table>
+                <thead><tr>
+                    <th>#</th><th>Pet</th><th>Pet ID</th>
+                    <th>Owner</th><th>Phone</th><th>Date</th>
+                    <th>Diagnosis</th><th>Treatment</th>
+                    <th>Medicines</th><th>Notes</th>
+                </tr></thead>
+                <tbody id="records-body">
+                <tr><td colspan="10"
+                        style="text-align:center;color:#888">
+                    Select a filter or View All</td></tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 
-</div>
+</div><!-- /container -->
 
-<script src="js/app.js"></script>
+<script src="/js/app.js"></script>
 <script>
-    const email = requireLogin();
+    var email = requireLogin();
     document.getElementById('nav-email').textContent = email;
+    var isApproved = false;
 
-    window.onload = () => loadAppointments();
+    // ── predefined time slots ───────────────────────────────────────
+    var MORNING = [
+        '08:00','08:30','09:00','09:30',
+        '10:00','10:30','11:00','11:30'];
+    var AFTERNOON = [
+        '12:00','12:30','13:00','13:30',
+        '14:00','14:30','15:00','15:30','16:00','16:30'];
+    var EVENING = [
+        '17:00','17:30','18:00','18:30',
+        '19:00','19:30','20:00','20:30'];
 
-    async function loadAppointments() {
-        const apts = await apiCall('/api/appointments/vet?email=' + email);
-        const body  = document.getElementById('appointments-body');
+    var selectedTimes = [];
 
-        if (!apts || apts.length === 0) {
-            body.innerHTML = '<tr><td colspan="9" style="text-align:center;color:#888">No appointments yet</td></tr>';
-            return;
-        }
+    window.onload = function() {
+        buildPredefinedGrid();
+        loadVetInfo();
+        loadAppointments();
+    };
 
-        const pending   = apts.filter(a => a.status === 'PENDING').length;
-        const confirmed = apts.filter(a => a.status === 'CONFIRMED').length;
-        document.getElementById('stat-total').textContent     = apts.length;
-        document.getElementById('stat-pending').textContent   = pending;
-        document.getElementById('stat-confirmed').textContent = confirmed;
-
-        body.innerHTML = apts.map((a, i) => `
-            <tr>
-                <td>${i + 1}</td>
-                <td>${a.pet.name}</td>
-                <td>${a.pet.owner.name}</td>
-                <td>${a.appointmentDate}</td>
-                <td>${a.appointmentTime}</td>
-                <td>${a.reason || '-'}</td>
-                <td class="priority-${a.priority}">P${a.priority}</td>
-                <td><span class="badge badge-${a.status.toLowerCase()}">${a.status}</span></td>
-                <td style="display:flex;gap:6px">
-                    <button class="btn btn-success" style="padding:5px 10px;font-size:12px"
-                        onclick="updateStatus(${a.id}, 'CONFIRMED')">Confirm</button>
-                    <button class="btn btn-danger" style="padding:5px 10px;font-size:12px"
-                        onclick="updateStatus(${a.id}, 'CANCELLED')">Cancel</button>
-                </td>
-            </tr>
-        `).join('');
+    function buildPredefinedGrid() {
+        renderPreGrid('pre-morning',   MORNING);
+        renderPreGrid('pre-afternoon', AFTERNOON);
+        renderPreGrid('pre-evening',   EVENING);
     }
 
-    async function updateStatus(id, status) {
-        const result = await apiCall(
-            `/api/appointments/status/${id}?status=${status}`, 'PUT'
-        );
-        if (result) {
-            loadAppointments();
-        }
+    function renderPreGrid(containerId, times) {
+        var container = document.getElementById(containerId);
+        container.innerHTML = times.map(function(t) {
+            return '<div class="pre-slot" data-time="'+t+'" ' +
+                   'onclick="togglePreSlot(this,\''+t+'\')">'+
+                   t+'</div>';
+        }).join('');
     }
 
-    async function addHealthRecord() {
-        const petId     = document.getElementById('rec-petid').value;
-        const date      = document.getElementById('rec-date').value;
-        const diagnosis = document.getElementById('rec-diagnosis').value.trim();
-        const treatment = document.getElementById('rec-treatment').value.trim();
-        const medicines = document.getElementById('rec-medicines').value.trim();
-        const notes     = document.getElementById('rec-notes').value.trim();
-
-        if (!petId || !date || !diagnosis) {
-            showAlert('alert-record', 'Pet ID, date and diagnosis are required', 'alert-error');
-            return;
-        }
-
-        // Get vet ID from users list
-        const users  = await apiCall('/api/admin/users');
-        const vetObj = users.find(u => u.email === email);
-
-        const result = await apiCall('/api/health-records/add', 'POST', {
-            petId:     parseInt(petId),
-            vetId:     vetObj.id,
-            visitDate: date,
-            diagnosis, treatment, medicines, notes
-        });
-
-        if (result && result.includes('successfully')) {
-            showAlert('alert-record', 'Health record saved', 'alert-success');
-            ['rec-petid','rec-date','rec-diagnosis',
-             'rec-treatment','rec-medicines','rec-notes']
-                .forEach(id => document.getElementById(id).value = '');
+    function togglePreSlot(el, time) {
+        var idx = selectedTimes.indexOf(time);
+        if (idx === -1) {
+            selectedTimes.push(time);
+            el.classList.add('selected');
         } else {
-            showAlert('alert-record', result || 'Failed to save record', 'alert-error');
+            selectedTimes.splice(idx, 1);
+            el.classList.remove('selected');
         }
     }
 
-    async function loadHealthRecords() {
-        const petId = document.getElementById('search-petid').value;
-        if (!petId) return;
+    function clearSelection() {
+        selectedTimes = [];
+        document.querySelectorAll('.pre-slot.selected')
+            .forEach(function(el) {
+                el.classList.remove('selected');
+            });
+    }
 
-        const records = await apiCall('/api/health-records/pet/' + petId);
-        const body    = document.getElementById('records-body');
-
-        if (!records || records.length === 0) {
-            body.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#888">No records found for this pet</td></tr>';
+    function addSelectedSlots() {
+        var date = document.getElementById('mgr-date').value;
+        if (!date) {
+            showAlert('alert-slot',
+                'Please select a date first', 'alert-error');
+            return;
+        }
+        if (selectedTimes.length === 0) {
+            showAlert('alert-slot',
+                'Please select at least one time slot',
+                'alert-error');
             return;
         }
 
-        body.innerHTML = records.map((r, i) => `
-            <tr>
-                <td>${i + 1}</td>
-                <td>${r.pet.name}</td>
-                <td>${r.visitDate}</td>
-                <td>${r.diagnosis  || '-'}</td>
-                <td>${r.treatment  || '-'}</td>
-                <td>${r.medicines  || '-'}</td>
-                <td>${r.notes      || '-'}</td>
-            </tr>
-        `).join('');
+        apiCall('/api/slots/add-bulk?email=' +
+                encodeURIComponent(email) +
+                '&date=' + date,
+                'POST', selectedTimes)
+            .then(function(result) {
+                showAlert('alert-slot',
+                    result || 'Slots added', 'alert-success');
+                clearSelection();
+                loadMySlots();
+            });
+    }
+
+    function addManualSlot() {
+        var date = document.getElementById('mgr-date').value;
+        var time = document.getElementById('manual-time').value;
+        if (!date) {
+            showAlert('alert-slot',
+                'Please select a date first', 'alert-error');
+            return;
+        }
+        if (!time) {
+            showAlert('alert-slot',
+                'Please pick a time', 'alert-error');
+            return;
+        }
+        apiCall('/api/slots/add?email=' +
+                encodeURIComponent(email) +
+                '&date=' + date + '&time=' + time + ':00', 'POST')
+            .then(function(result) {
+                showAlert('alert-slot', result, 'alert-success');
+                document.getElementById('manual-time').value = '';
+                loadMySlots();
+            });
+    }
+
+    function loadMySlots() {
+        var date = document.getElementById('mgr-date').value;
+        if (!date) return;
+        var container = document.getElementById('my-slots-display');
+        container.innerHTML =
+            '<span style="color:#888;font-size:13px">Loading...</span>';
+
+        apiCall('/api/slots/my-slots?email=' +
+                encodeURIComponent(email) + '&date=' + date)
+            .then(function(slots) {
+                if (!slots || slots.length === 0) {
+                    container.innerHTML =
+                        '<p style="color:#94a3b8;font-size:13px">' +
+                        'No slots added for ' + date +
+                        '. Add some above.</p>';
+                    return;
+                }
+
+                var morning=[], afternoon=[], evening=[], overnight=[];
+                slots.forEach(function(s) {
+                    var h = parseInt(s.time.split(':')[0]);
+                    if      (h>=6  && h<12) morning.push(s);
+                    else if (h>=12 && h<17) afternoon.push(s);
+                    else if (h>=17 && h<21) evening.push(s);
+                    else                    overnight.push(s);
+                });
+
+                function renderGroup(label, icon, arr) {
+                    if (arr.length === 0) return '';
+                    return '<div class="segment-label">' +
+                        icon + ' ' + label + '</div>' +
+                        '<div class="slot-grid">' +
+                        arr.map(function(s) {
+                            var cls = s.isBooked ?
+                                'slot-pill booked' : 'slot-pill free';
+                            var removeBtn = s.isBooked ? '' :
+                                ' <span onclick="removeSlot('+s.id+
+                                ')" style="color:#dc2626;cursor:pointer;'+
+                                'font-size:11px;margin-left:4px">✕</span>';
+                            return '<span class="'+cls+'">'+
+                                s.time +
+                                (s.isBooked ?
+                                    ' <span style="font-size:10px">'+
+                                    'Booked</span>' : '') +
+                                removeBtn +
+                                '</span>';
+                        }).join('') +
+                        '</div>';
+                }
+
+                container.innerHTML =
+                    renderGroup('Morning','🌅', morning) +
+                    renderGroup('Afternoon','☀️', afternoon) +
+                    renderGroup('Evening','🌆', evening) +
+                    renderGroup('Overnight','🌙', overnight);
+            });
+    }
+
+    function removeSlot(slotId) {
+        if (!confirm('Remove this slot?')) return;
+        apiCall('/api/slots/remove/' + slotId, 'DELETE')
+            .then(function(result) {
+                showAlert('alert-slot', result, 'alert-success');
+                loadMySlots();
+            });
+    }
+
+    // ── Vet info + verification status ─────────────────────────────
+    function loadVetInfo() {
+        apiCall('/api/auth/me?email=' + encodeURIComponent(email))
+            .then(function(user) {
+                if (!user) return;
+
+                document.getElementById('paw-points').textContent =
+                    user.pawPoints || 0;
+                document.getElementById('paw-tier').textContent =
+                    (user.pawTier || 'NEW_PAW')
+                        .toString().replace(/_/g,' ');
+
+                isApproved = !!user.isApproved;
+
+                // Availability button
+                var btn = document.getElementById('avail-btn');
+                if (user.isAvailable === false) {
+                    btn.textContent = '🔴 Unavailable';
+                    btn.className = 'avail-btn not-avail';
+                } else {
+                    btn.textContent = '🟢 Available Now';
+                    btn.className = 'avail-btn is-avail';
+                }
+
+                // Verification banners
+                document.getElementById('banner-pending')
+                    .style.display =
+                        (!user.isApproved) ? 'block' : 'none';
+                document.getElementById('banner-approved')
+                    .style.display =
+                        (user.isApproved) ? 'block' : 'none';
+                document.getElementById('banner-blocked')
+                    .style.display =
+                        (!user.isApproved) ? 'block' : 'none';
+            });
+    }
+
+    function toggleAvailability() {
+        apiCall('/api/slots/toggle-availability?email=' +
+                encodeURIComponent(email), 'PUT')
+            .then(function(result) {
+                var btn = document.getElementById('avail-btn');
+                if (result === 'Available') {
+                    btn.textContent = '🟢 Available Now';
+                    btn.className = 'avail-btn is-avail';
+                } else {
+                    btn.textContent = '🔴 Unavailable';
+                    btn.className = 'avail-btn not-avail';
+                }
+            });
+    }
+
+    function submitProfile() {
+        var reg = document.getElementById('reg-input').value.trim();
+        if (!reg) {
+            alert('Please enter your registration number');
+            return;
+        }
+        apiCall('/api/slots/submit-profile?email=' +
+                encodeURIComponent(email) +
+                '&registrationNumber=' + encodeURIComponent(reg),
+                'PUT')
+            .then(function() {
+                alert('Submitted! Waiting for Super Admin approval.');
+            });
+    }
+
+    // ── Appointments ────────────────────────────────────────────────
+    function loadAppointments() {
+        apiCall('/api/appointments/vet?email=' +
+                encodeURIComponent(email))
+            .then(function(apts) {
+                var body =
+                    document.getElementById('appointments-body');
+                if (!apts || apts.length === 0) {
+                    body.innerHTML =
+                        '<tr><td colspan="10" ' +
+                        'style="text-align:center;color:#888">' +
+                        'No appointments yet</td></tr>';
+                    updateStats([]);
+                    return;
+                }
+                var active = apts.filter(function(a) {
+                    return a.status !== 'CANCELLED' &&
+                        (!a.prescriptionNote ||
+                         a.prescriptionNote.trim() === '');
+                });
+                active.sort(function(a,b) {
+                    return a.priority - b.priority;
+                });
+                updateStats(apts);
+
+                if (active.length === 0) {
+                    body.innerHTML =
+                        '<tr><td colspan="10" ' +
+                        'style="text-align:center;color:#888">' +
+                        'All appointments completed ✓</td></tr>';
+                    return;
+                }
+
+                body.innerHTML = active.map(function(a,i) {
+                    var pLbl = a.priority===1 ? 'Emergency' :
+                               a.priority===2 ? 'Urgent' : 'Normal';
+                    var pClr = a.priority===1 ? '#e74c3c' :
+                               a.priority===2 ? '#f39c12' : '#2ecc71';
+                    var oN = a.pet&&a.pet.owner ? a.pet.owner.name  :'-';
+                    var oP = a.pet&&a.pet.owner ? a.pet.owner.phone :'-';
+                    var btns = '';
+                    if (a.status === 'PENDING') {
+                        btns =
+                            '<button class="btn btn-success" ' +
+                            'style="padding:3px 8px;font-size:11px;' +
+                            'margin-bottom:3px" ' +
+                            (isApproved ? '' :
+                                'disabled title="Not verified" ') +
+                            'onclick="doStatus('+a.id+
+                            ',\'CONFIRMED\')">Confirm</button> ' +
+                            '<button class="btn btn-danger" ' +
+                            'style="padding:3px 8px;font-size:11px" ' +
+                            'onclick="doStatus('+a.id+
+                            ',\'CANCELLED\')">Cancel</button>';
+                    } else if (a.status === 'CONFIRMED') {
+                        btns =
+                            '<button class="btn btn-primary" ' +
+                            'style="padding:3px 8px;font-size:11px;' +
+                            'margin-bottom:3px" ' +
+                            'onclick="openRecord('+a.id+','+a.pet.id+
+                            ',\''+a.pet.name+'\',\''+oN+'\',\''+oP+
+                            '\')">Add Record</button> ' +
+                            '<button class="btn btn-danger" ' +
+                            'style="padding:3px 8px;font-size:11px" ' +
+                            'onclick="doStatus('+a.id+
+                            ',\'CANCELLED\')">Cancel</button>';
+                    } else {
+                        btns = '<span style="color:#94a3b8;' +
+                            'font-size:12px">Cancelled</span>';
+                    }
+                    return '<tr>' +
+                        '<td style="color:#3498db;font-weight:500">#'+
+                        (i+1)+'</td>' +
+                        '<td>'+(a.pet?a.pet.name:'-')+'</td>' +
+                        '<td>'+oN+'</td><td>'+oP+'</td>' +
+                        '<td>'+a.appointmentDate+'</td>' +
+                        '<td>'+a.appointmentTime+'</td>' +
+                        '<td>'+(a.reason||'-')+'</td>' +
+                        '<td style="font-weight:500;color:'+pClr+'">'+
+                        pLbl+' (P'+a.priority+')</td>' +
+                        '<td><span class="badge badge-'+
+                        a.status.toLowerCase()+'">'+
+                        a.status+'</span></td>' +
+                        '<td>'+btns+'</td>' +
+                    '</tr>';
+                }).join('');
+            });
+    }
+
+    function updateStats(apts) {
+        document.getElementById('stat-total').textContent     = apts.length;
+        document.getElementById('stat-pending').textContent   =
+            apts.filter(function(a){return a.status==='PENDING';}).length;
+        document.getElementById('stat-confirmed').textContent =
+            apts.filter(function(a){return a.status==='CONFIRMED';}).length;
+        document.getElementById('stat-done').textContent      =
+            apts.filter(function(a){
+                return a.prescriptionNote &&
+                       a.prescriptionNote.trim() !== '';
+            }).length;
+    }
+
+    function doStatus(id, status) {
+        if (!isApproved && status === 'CONFIRMED') {
+            alert('Your profile must be verified by Admin ' +
+                  'before you can confirm appointments.');
+            return;
+        }
+        apiCall('/api/appointments/status/' + id +
+                '?status=' + status +
+                '&email=' + encodeURIComponent(email), 'PUT')
+            .then(function() {
+                loadAppointments();
+                loadVetInfo();
+            });
+    }
+
+    function openRecord(aptId, petId, petName, ownerName, ownerPhone) {
+        document.getElementById('rec-apt-id').value  = aptId;
+        document.getElementById('rec-pet-id').value  = petId;
+        document.getElementById('sel-pet').textContent   = petName;
+        document.getElementById('sel-owner').textContent = ownerName;
+        document.getElementById('sel-phone').textContent =
+            ownerPhone || 'Not provided';
+        document.getElementById('record-form-card')
+            .style.display = 'block';
+        document.getElementById('rec-date').scrollIntoView(
+            {behavior:'smooth'});
+        document.getElementById('rec-date').focus();
+    }
+
+    function cancelRecord() {
+        document.getElementById('record-form-card')
+            .style.display = 'none';
+        clearRecordFields();
+    }
+
+    function saveRecord() {
+        var petId  = document.getElementById('rec-pet-id').value;
+        var aptId  = document.getElementById('rec-apt-id').value;
+        var date   = document.getElementById('rec-date').value;
+        var diag   = document.getElementById('rec-diag').value.trim();
+        var treat  = document.getElementById('rec-treat').value.trim();
+        var med    = document.getElementById('rec-med').value.trim();
+        var presc  = document.getElementById('rec-presc').value.trim();
+        var notes  = document.getElementById('rec-notes').value.trim();
+
+        if (!petId || !aptId) {
+            showAlert('alert-record',
+                'Please use Add Record button on an appointment',
+                'alert-error');
+            return;
+        }
+        if (!date || !diag) {
+            showAlert('alert-record',
+                'Date and Diagnosis are required', 'alert-error');
+            return;
+        }
+
+        apiCall('/api/health-records/add', 'POST', {
+            petId:     parseInt(petId),
+            vetEmail:  email,
+            visitDate: date,
+            diagnosis: diag,
+            treatment: treat,
+            medicines: med,
+            notes:     notes
+        }).then(function(result) {
+            var ok = result && typeof result === 'string' &&
+                     result.indexOf('successfully') !== -1;
+            if (!ok) {
+                showAlert('alert-record',
+                    typeof result === 'string' ?
+                    result : 'Server error', 'alert-error');
+                return;
+            }
+            apiCall('/api/appointments/prescription/' + aptId +
+                    '?note=' + encodeURIComponent(presc || diag) +
+                    '&email=' + encodeURIComponent(email), 'PUT')
+                .then(function() {
+                    showAlert('alert-record',
+                        'Record saved successfully!',
+                        'alert-success');
+                    clearRecordFields();
+                    document.getElementById('record-form-card')
+                        .style.display = 'none';
+                    loadAppointments();
+                    loadVetInfo();
+                    loadAllRecords();
+                });
+        });
+    }
+
+    function clearRecordFields() {
+        ['rec-apt-id','rec-pet-id','rec-date','rec-diag',
+         'rec-treat','rec-med','rec-presc','rec-notes']
+            .forEach(function(id) {
+                document.getElementById(id).value = '';
+            });
+        document.getElementById('sel-pet').textContent   = '—';
+        document.getElementById('sel-owner').textContent = '—';
+        document.getElementById('sel-phone').textContent = '—';
+    }
+
+    function searchRecords() {
+        var pid = document.getElementById('search-pid').value;
+        if (!pid) { alert('Enter a Pet ID'); return; }
+        apiCall('/api/health-records/pet/' + pid)
+            .then(function(r) { renderRecords(r); });
+    }
+
+    function loadAllRecords() {
+        apiCall('/api/health-records/vet?email=' +
+                encodeURIComponent(email))
+            .then(function(r) { renderRecords(r); });
+    }
+
+    function renderRecords(records) {
+        var body = document.getElementById('records-body');
+        if (!records || records.length === 0) {
+            body.innerHTML =
+                '<tr><td colspan="10" ' +
+                'style="text-align:center;color:#888">' +
+                'No records found</td></tr>';
+            return;
+        }
+        body.innerHTML = records.map(function(r,i) {
+            var oN = r.pet&&r.pet.owner ? r.pet.owner.name  :'-';
+            var oP = r.pet&&r.pet.owner ? r.pet.owner.phone :'-';
+            var pid = r.pet ? r.pet.id : '-';
+            return '<tr>' +
+                '<td>'+(i+1)+'</td>' +
+                '<td>'+(r.pet?r.pet.name:'-')+'</td>' +
+                '<td style="color:#3498db;font-weight:500">' +
+                'ID:'+pid+'</td>' +
+                '<td>'+oN+'</td><td>'+oP+'</td>' +
+                '<td>'+r.visitDate+'</td>' +
+                '<td>'+(r.diagnosis||'-')+'</td>' +
+                '<td>'+(r.treatment||'-')+'</td>' +
+                '<td>'+(r.medicines||'-')+'</td>' +
+                '<td>'+(r.notes||'-')+'</td>' +
+            '</tr>';
+        }).join('');
     }
 </script>
-
 </body>
 </html>

@@ -244,3 +244,20 @@ table tr:hover td { background: #f8f9fa; }
 .priority-1 { color: #e74c3c; font-weight: 600; }
 .priority-2 { color: #f39c12; font-weight: 600; }
 .priority-3 { color: #2ecc71; font-weight: 600; }
+
+.slot-chip {
+    display: inline-block;
+    padding: 5px 14px;
+    margin: 4px;
+    background: #e0f2fe;
+    color: #0369a1;
+    border-radius: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid #bae6fd;
+    transition: all 0.2s;
+}
+.slot-chip:hover {
+    background: #0369a1;
+    color: white;
+}

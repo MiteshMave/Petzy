@@ -2,111 +2,131 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Pet Care — Register</title>
-    <link rel="stylesheet" href="css/style.css">
+    <title>PetCare — Register</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:,">
 </head>
 <body>
-
 <div class="auth-wrapper">
     <div class="auth-card">
-
+        <div style="margin-bottom:16px">
+            <a href="/index.html" style="font-size:13px;color:#3498db;text-decoration:none;
+       display:inline-flex;align-items:center;gap:4px">
+                ← Back to Home
+            </a>
+        </div>
         <h2>Create Account</h2>
-        <p>Register to get started</p>
-
+        <p>Join PetCare today</p>
         <div id="alert" class="alert"></div>
 
         <div class="form-group">
-            <label>Full Name</label>
-            <input type="text" id="name" placeholder="Your full name">
+            <label>Full Name / Hospital Name</label>
+            <input type="text" id="name" placeholder="Your name or hospital name">
         </div>
-
         <div class="form-group">
-            <label>Email address</label>
+            <label>Email</label>
             <input type="email" id="email" placeholder="you@example.com">
         </div>
-
         <div class="form-group">
             <label>Password</label>
             <input type="password" id="password" placeholder="Minimum 6 characters">
         </div>
-
         <div class="form-group">
             <label>Role</label>
-            <select id="role">
+            <select id="role" onchange="handleRoleChange()">
                 <option value="">Select your role</option>
                 <option value="PET_OWNER">Pet Owner</option>
-                <option value="VET">Veterinarian</option>
+                <option value="VET">Independent Veterinarian</option>
+                <option value="HOSPITAL">Hospital / Clinic</option>
             </select>
         </div>
-
         <div class="form-group">
-            <label>Phone number</label>
+            <label>Phone</label>
             <input type="text" id="phone" placeholder="10 digit phone number">
         </div>
 
-        <button class="btn btn-primary" onclick="register()">Create Account</button>
-
-        <div class="auth-link">
-            Already have an account? <a href="login.html">Sign in</a>
+        <div id="vet-fields" style="display:none">
+            <div class="form-group">
+                <label>Specialization</label>
+                <input type="text" id="specialization" placeholder="e.g. General, Surgery, Dermatology">
+            </div>
+            <div class="form-group">
+                <label>Clinic Name (optional)</label>
+                <input type="text" id="clinicName" placeholder="e.g. Dr. Sharma's Pet Care">
+            </div>
+            <div class="form-group">
+                <label>Clinic Address (optional)</label>
+                <input type="text" id="clinicAddress" placeholder="Your clinic address">
+            </div>
         </div>
 
+        <div id="hospital-fields" style="display:none">
+            <div class="form-group">
+                <label>Hospital Address</label>
+                <input type="text" id="hospitalAddress" placeholder="Full hospital address">
+            </div>
+            <div class="form-group">
+                <label>Registration Number</label>
+                <input type="text" id="hospitalRegNumber" placeholder="e.g. VET-REG-2024-001">
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="register()">Create Account</button>
+        <div class="auth-link">Already have an account? <a href="/login.html">Sign in</a></div>
     </div>
 </div>
 
-<script src="js/app.js"></script>
+<script src="/js/app.js"></script>
 <script>
-    async function register() {
-        const name     = document.getElementById('name').value.trim();
-        const email    = document.getElementById('email').value.trim();
-        const password = document.getElementById('password').value.trim();
-        const role     = document.getElementById('role').value;
-        const phone    = document.getElementById('phone').value.trim();
+    function handleRoleChange() {
+        var role = document.getElementById('role').value;
+        document.getElementById('vet-fields').style.display      = role === 'VET'      ? 'block' : 'none';
+        document.getElementById('hospital-fields').style.display = role === 'HOSPITAL' ? 'block' : 'none';
+    }
 
-        // Validation
+    function register() {
+        var name     = document.getElementById('name').value.trim();
+        var email    = document.getElementById('email').value.trim();
+        var password = document.getElementById('password').value.trim();
+        var role     = document.getElementById('role').value;
+        var phone    = document.getElementById('phone').value.trim();
+
         if (!name || !email || !password || !role || !phone) {
-            showAlert('alert', 'Please fill in all fields', 'alert-error');
+            showAlert('alert', 'Please fill all required fields', 'alert-error');
             return;
         }
-
         if (password.length < 6) {
             showAlert('alert', 'Password must be at least 6 characters', 'alert-error');
             return;
         }
 
-        if (phone.length !== 10) {
-            showAlert('alert', 'Phone number must be 10 digits', 'alert-error');
-            return;
+        var body = { name: name, email: email, password: password, role: role, phone: phone };
+
+        if (role === 'VET') {
+            body.specialization = document.getElementById('specialization').value.trim();
+            body.clinicName     = document.getElementById('clinicName').value.trim();
+            body.clinicAddress  = document.getElementById('clinicAddress').value.trim();
         }
 
-        const result = await apiCall('/api/auth/register', 'POST', {
-            name, email, password, role, phone
-        });
-
-        if (result && result.includes('successfully')) {
-            showAlert('alert', 'Account created! Redirecting to login...', 'alert-success');
-            setTimeout(() => window.location.href = 'login.html', 2000);
-        } else {
-            showAlert('alert', result || 'Registration failed', 'alert-error');
+        if (role === 'HOSPITAL') {
+            body.hospitalAddress   = document.getElementById('hospitalAddress').value.trim();
+            body.hospitalRegNumber = document.getElementById('hospitalRegNumber').value.trim();
+            if (!body.hospitalAddress || !body.hospitalRegNumber) {
+                showAlert('alert', 'Hospital address and registration number are required', 'alert-error');
+                return;
+            }
         }
+
+        apiCall('/api/auth/register', 'POST', body)
+            .then(function(result) {
+                if (result && result.indexOf('successfully') !== -1) {
+                    showAlert('alert', 'Account created! Redirecting to login...', 'alert-success');
+                    setTimeout(function() { window.location.href = '/login.html'; }, 2000);
+                } else {
+                    showAlert('alert', result || 'Registration failed', 'alert-error');
+                }
+            });
     }
 </script>
-
 </body>
 </html>
-```
-
----
-
-## Test it right now
-
-Restart Spring Boot — **Stop ■** then **Play ▶**.
-
-Open your browser and go to:
-```
-http://localhost:8080/login.html
-```
-
-You should see a clean login page. Try logging in with:
-```
-email    → yash@gmail.com
-password → 123456

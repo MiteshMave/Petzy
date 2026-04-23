@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>PetCare — Super Admin</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:,">
+    <style>
+        body { background:#0f172a; color:#e2e8f0; }
+        .admin-nav { background:#1e293b; padding:14px 24px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; }
+        .admin-nav h1 { color:#f1f5f9; font-size:16px; font-weight:500; }
+        .admin-container { max-width:1200px; margin:24px auto; padding:0 20px; }
+        .admin-card { background:#1e293b; border:0.5px solid #334155; border-radius:8px; padding:20px; margin-bottom:16px; }
+        .admin-card h2 { color:#94a3b8; font-size:13px; font-weight:500; text-transform:uppercase; letter-spacing:.05em; margin-bottom:14px; }
+        .admin-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:16px; }
+        .admin-stat { background:#0f172a; border-radius:8px; padding:16px; text-align:center; }
+        .admin-stat .n { font-size:28px; font-weight:500; color:#3b82f6; }
+        .admin-stat .l { font-size:12px; color:#64748b; margin-top:4px; }
+        table { width:100%; border-collapse:collapse; font-size:13px; }
+        th { background:#0f172a; color:#64748b; padding:10px; text-align:left; font-weight:500; }
+        td { padding:9px 10px; border-bottom:0.5px solid #1e293b; color:#cbd5e1; }
+        tr:hover td { background:#1e293b; }
+        .role-badge { font-size:11px; padding:2px 8px; border-radius:10px; }
+        .btn-sm { padding:4px 10px; font-size:11px; border:none; border-radius:4px; cursor:pointer; }
+        .btn-red { background:#dc2626; color:white; }
+        .p1 { color:#ef4444; font-weight:500; }
+        .p2 { color:#f97316; font-weight:500; }
+        .p3 { color:#22c55e; font-weight:500; }
+    </style>
+</head>
+<body>
+<div class="admin-nav">
+    <h1>⚡ PetCare Super Admin — Internal Dashboard</h1>
+    <div style="display:flex;gap:12px;align-items:center">
+        <span style="font-size:13px;color:#64748b" id="nav-email"></span>
+        <button class="btn-sm btn-red" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<div class="admin-container">
+
+    <div id="admin-stats" class="admin-stats"></div>
+
+    <!-- PENDING APPROVALS -->
+    <div class="admin-card">
+        <h2>Pending Profile Verifications</h2>
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th><th>Name</th><th>Email</th>
+                <th>Role</th><th>Reg. Number</th><th>Action</th>
+            </tr>
+            </thead>
+            <tbody id="pending-body">
+            <tr><td colspan="6"
+                    style="text-align:center;color:#64748b">
+                Loading...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- GLOBAL PRIORITY QUEUE -->
+    <div class="admin-card">
+        <h2>Global Priority Queue (OS Concept — All Providers)</h2>
+        <table>
+            <thead><tr><th>Queue #</th><th>Pet</th><th>Provider</th><th>Type</th><th>Date</th><th>Reason</th><th>Priority</th><th>Status</th></tr></thead>
+            <tbody id="queue-body"><tr><td colspan="8" style="text-align:center;color:#64748b">Loading...</td></tr></tbody>
+        </table>
+    </div>
+
+    <!-- ALL USERS -->
+    <div class="admin-card">
+        <h2>All Users</h2>
+        <table>
+            <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Points/Credits</th><th>Tier/Verified</th><th>Action</th></tr></thead>
+            <tbody id="users-body"><tr><td colspan="7" style="text-align:center;color:#64748b">Loading...</td></tr></tbody>
+        </table>
+    </div>
+
+    <!-- ALL APPOINTMENTS -->
+    <div class="admin-card">
+        <h2>All Appointments</h2>
+        <table>
+            <thead><tr><th>#</th><th>Pet</th><th>Provider</th><th>Type</th><th>Date</th><th>Priority</th><th>Status</th></tr></thead>
+            <tbody id="apts-body"><tr><td colspan="7" style="text-align:center;color:#64748b">Loading...</td></tr></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="/js/app.js"></script>
+<script>
+
+
+    function loadPending() {
+    apiCall('/api/slots/pending')
+        .then(function(items) {
+            var body = document.getElementById('pending-body');
+            if (!items || items.length === 0) {
+                body.innerHTML =
+                    '<tr><td colspan="6" ' +
+                    'style="text-align:center;color:#64748b">' +
+                    'No pending verifications</td></tr>';
+                return;
+            }
+            body.innerHTML = items.map(function(u) {
+                return '<tr>' +
+                    '<td>'+u.id+'</td>' +
+                    '<td>'+u.name+'</td>' +
+                    '<td>'+u.email+'</td>' +
+                    '<td>'+u.role+'</td>' +
+                    '<td>'+(u.registrationNumber||
+                        '<span style="color:#94a3b8">' +
+                        'Not submitted</span>')+'</td>' +
+                    '<td><button class="btn-sm" ' +
+                    'style="background:#22c55e;color:white" ' +
+                    'onclick="approveProvider('+u.id+')">'+
+                    'Approve ✓</button></td>' +
+                '</tr>';
+            }).join('');
+        });
+}
+
+function approveProvider(id) {
+    apiCall('/api/slots/approve/' + id, 'PUT')
+        .then(function() {
+            loadPending();
+            loadUsers();
+            loadStats();
+        });
+}
+    var email = requireLogin();
+    document.getElementById('nav-email').textContent = email;
+
+    window.onload = function() {
+        loadStats();
+        loadPending();
+        loadQueue();
+        loadUsers();
+        loadAppointments();
+    };
+
+    function loadStats() {
+        apiCall('/api/superadmin/stats')
+            .then(function(stats) {
+                if (!stats) return;
+                var container = document.getElementById('admin-stats');
+                var items = [
+                    { n: stats.totalUsers,        l: 'Total Users' },
+                    { n: stats.totalOwners,       l: 'Pet Owners' },
+                    { n: stats.totalVets,         l: 'Vets' },
+                    { n: stats.totalHospitals,    l: 'Hospitals' },
+                    { n: stats.totalPets,         l: 'Total Pets' },
+                    { n: stats.totalAppointments, l: 'Appointments' }
+                ];
+                container.innerHTML = items.map(function(item) {
+                    return '<div class="admin-stat"><div class="n">'+item.n+'</div><div class="l">'+item.l+'</div></div>';
+                }).join('');
+            });
+    }
+
+    function loadQueue() {
+        apiCall('/api/superadmin/global-queue')
+            .then(function(queue) {
+                var body = document.getElementById('queue-body');
+                if (!queue || queue.length === 0) {
+                    body.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#64748b">Queue empty</td></tr>';
+                    return;
+                }
+                body.innerHTML = queue.map(function(a, i) {
+                    var provider = a.providerType === 'VET'
+                        ? (a.vet ? 'Dr. '+a.vet.name : '-')
+                        : (a.hospital ? a.hospital.name : '-');
+                    var pClass = 'p' + a.priority;
+                    return '<tr>'+
+                        '<td style="color:#3b82f6;font-weight:500">#'+(i+1)+'</td>'+
+                        '<td>'+a.pet.name+'</td>'+
+                        '<td>'+provider+'</td>'+
+                        '<td>'+a.providerType+'</td>'+
+                        '<td>'+a.appointmentDate+'</td>'+
+                        '<td>'+(a.reason||'-')+'</td>'+
+                        '<td class="'+pClass+'">'+(a.priority===1?'Emergency':a.priority===2?'Urgent':'Normal')+' (P'+a.priority+')</td>'+
+                        '<td>'+a.status+'</td>'+
+                    '</tr>';
+                }).join('');
+            });
+    }
+
+    function loadUsers() {
+    apiCall('/api/superadmin/users')
+        .then(function(users) {
+            var body = document.getElementById('users-body');
+            if (!users || !users.length) return;
+            body.innerHTML = users.map(function(u) {
+                var roleColors = {
+                    PET_OWNER:'#1d4ed8', VET:'#7c3aed',
+                    HOSPITAL:'#b45309', SUPER_ADMIN:'#dc2626'
+                };
+                var rc = roleColors[u.role] || '#888';
+                var pts = u.role === 'HOSPITAL' ?
+                    (u.boostCredits||0)+' credits' :
+                    (u.pawPoints||0)+' pts';
+                var tier = u.role === 'HOSPITAL' ?
+                    (u.isVerified ? '✓ Verified' : 'Not verified') :
+                    (u.pawTier||'NEW_PAW').replace(/_/g,' ');
+                var active = u.isActive !== false;
+                var rowStyle = active ? '' :
+                    'opacity:.5;background:#fef2f2';
+                var btnLabel = active ? 'Disable' : 'Re-enable';
+                var btnColor = active ? '#dc2626' : '#16a34a';
+                return '<tr style="'+rowStyle+'">'+
+                    '<td>'+u.id+'</td>'+
+                    '<td>'+u.name+
+                    (!active?
+                        ' <span style="font-size:10px;'+
+                        'background:#fee2e2;color:#dc2626;'+
+                        'padding:2px 6px;border-radius:8px;'+
+                        'font-weight:600">DISABLED</span>':'')+
+                    '</td>'+
+                    '<td>'+u.email+'</td>'+
+                    '<td><span class="role-badge" style="'+
+                    'background:'+rc+'22;color:'+rc+'">'+
+                    u.role+'</span></td>'+
+                    '<td>'+pts+'</td>'+
+                    '<td>'+tier+'</td>'+
+                    '<td><button class="btn-sm" style="'+
+                    'background:'+btnColor+';color:white" '+
+                    'onclick="removeUser('+u.id+','+active+')">'+
+                    btnLabel+'</button></td>'+
+                '</tr>';
+            }).join('');
+        });
+}
+
+    function loadAppointments() {
+        apiCall('/api/superadmin/appointments')
+            .then(function(apts) {
+                var body = document.getElementById('apts-body');
+                if (!apts || apts.length === 0) return;
+                body.innerHTML = apts.map(function(a, i) {
+                    var provider = a.providerType === 'VET'
+                        ? (a.vet ? 'Dr. '+a.vet.name : '-')
+                        : (a.hospital ? a.hospital.name : '-');
+                    return '<tr>'+
+                        '<td>'+(i+1)+'</td>'+
+                        '<td>'+a.pet.name+'</td>'+
+                        '<td>'+provider+'</td>'+
+                        '<td>'+a.providerType+'</td>'+
+                        '<td>'+a.appointmentDate+'</td>'+
+                        '<td class="p'+a.priority+'">P'+a.priority+'</td>'+
+                        '<td>'+a.status+'</td>'+
+                    '</tr>';
+                }).join('');
+            });
+    }
+
+  function removeUser(id, isActive) {
+    if (isActive) {
+        if (!confirm('Disable this user? ' +
+            'They will not be able to login until re-enabled.'))
+            return;
+        apiCall('/api/superadmin/users/' + id +
+                '/deactivate', 'PUT')
+            .then(function(result) {
+                console.log(result);
+                loadUsers();
+                loadStats();
+            });
+    } else {
+        if (!confirm('Re-enable this user?')) return;
+        apiCall('/api/superadmin/users/' + id +
+                '/activate', 'PUT')
+            .then(function(result) {
+                console.log(result);
+                loadUsers();
+                loadStats();
+            });
+    }
+  }
+</script>
+</body>
+</html>
